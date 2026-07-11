@@ -1,287 +1,166 @@
 # Minipowers
 
-Minipowers is a complete software development methodology for your coding agents, built on top of a set of composable skills and some initial instructions that make sure your agent uses them.
+Minipowers is a concise, evidence-driven skill workflow for coding agents. It combines brainstorming, implementation planning, TDD, systematic debugging, review, and branch-completion skills while choosing the smallest planning artifact that preserves acceptance quality.
 
+The repository supports Codex, Claude Code, OpenCode, Kimi Code, Antigravity, Gemini CLI, Pi, Cursor-compatible hooks, and Copilot-compatible hooks through the manifests and adapters included here.
 
-## We're Hiring!
+## What changed from upstream
 
-We're hiring someone to help out full time with Minipowers community and code work.
-You can read about the job at https://primeradiant.com/jobs/minipowers-community-engineer/
-If this sounds like someone you know, definitely send them our way.
+Minipowers is derived from Superpowers and keeps its proven development skills. This fork adds an evidence-tested planning split:
 
-## Quickstart
+- **Compact plans** for explicit, independently testable single-task plan requests with no material risk or cross-task interface. They are capped at 260 words and preserve every acceptance edge case.
+- **Detailed plans** for multi-task, cross-interface, high-risk, migration, security, concurrency, irreversible, or explicitly exhaustive work. They retain interfaces, full TDD ordering, exact verification commands, and implementation detail.
+- **Direct implementation stays direct.** Asking an agent to implement a simple task does not automatically divert it into a Compact planning-only response.
 
-Give your agent Minipowers: [Claude Code](#claude-code), [Antigravity](#antigravity), [Codex App](#codex-app), [Codex CLI](#codex-cli), [Cursor](#cursor), [Factory Droid](#factory-droid), [Gemini CLI](#gemini-cli), [GitHub Copilot CLI](#github-copilot-cli), [Kimi Code](#kimi-code), [OpenCode](#opencode), [Pi](#pi).
-
-## How it works
-
-It starts from the moment you fire up your coding agent. As soon as it sees that you're building something, it *doesn't* just jump into trying to write code. Instead, it steps back and asks you what you're really trying to do. 
-
-Once it's teased a spec out of the conversation, it shows it to you in chunks short enough to actually read and digest. 
-
-After you've signed off on the design, your agent puts together an implementation plan that's clear enough for an enthusiastic junior engineer with poor taste, no judgement, no project context, and an aversion to testing to follow. It emphasizes true red/green TDD, YAGNI (You Aren't Gonna Need It), and DRY. 
-
-Next up, once you say "go", it launches a *subagent-driven-development* process, having agents work through each engineering task, inspecting and reviewing their work, and continuing forward. It's not uncommon for your agent to work autonomously for a couple hours at a time without deviating from the plan you put together.
-
-There's a bunch more to it, but that's the core of the system. And because the skills trigger automatically, you don't need to do anything special. Your coding agent just has Minipowers.
-
-## Commercial Services
-
-If you're using Minipowers in enterprise and could benefit from commercial support, additional tooling, or managed spending, please don't hesitate to drop us a line at sales@primeradiant.com.
+In the preserved evaluation, correct Compact plans were 218–237 words versus a 543-word baseline median, a 56–60% reduction. Implementations using only those plans passed their complete 7/7 and 8/8 test suites. Broad router and downstream workflow rewrites remain intentionally paused because the suspected failures were not reproducible.
 
 ## Installation
 
-Installation differs by harness. If you use more than one, install Minipowers separately for each one.
+Clone URL used by all direct-install methods:
+
+```text
+https://github.com/scottcwy/minipowers.git
+```
+
+### Codex App and Codex CLI
+
+Until this fork is listed in a Codex marketplace, install its skills from the repository:
+
+```bash
+git clone https://github.com/scottcwy/minipowers.git ~/.codex/minipowers
+mkdir -p ~/.codex/skills
+for skill in ~/.codex/minipowers/skills/*; do
+  target="$HOME/.codex/skills/$(basename "$skill")"
+  if [ -e "$target" ] || [ -L "$target" ]; then
+    echo "Skipping existing skill: $target"
+  else
+    ln -s "$skill" "$target"
+  fi
+done
+```
+
+Start a new Codex task after installation. For the first task, explicitly request `$using-minipowers`; afterward Codex can select the installed skills from their descriptions. This manual Codex installation exposes the skills but does not install the repository's session-start hook.
 
 ### Claude Code
 
-Minipowers is available via the [official Claude plugin marketplace](https://claude.com/plugins/minipowers)
+Inside Claude Code:
 
-#### Official Marketplace
+```text
+/plugin marketplace add scottcwy/minipowers
+/plugin install minipowers@minipowers-dev
+```
 
-- Install the plugin from Anthropic's official marketplace:
+Start a fresh session after installation.
 
-  ```bash
-  /plugin install minipowers@claude-plugins-official
-  ```
+### OpenCode
 
-#### Minipowers Marketplace
+Add the Git-backed plugin to `opencode.json`:
 
-The Minipowers marketplace provides Minipowers and some other related plugins for Claude Code.
+```json
+{
+  "plugin": ["minipowers@git+https://github.com/scottcwy/minipowers.git"]
+}
+```
 
-- Register the marketplace:
+Restart OpenCode. See [docs/README.opencode.md](docs/README.opencode.md) for troubleshooting.
 
-  ```bash
-  /plugin marketplace add scottcwy/minipowers-marketplace
-  ```
+### Kimi Code
 
-- Install the plugin from this marketplace:
+```text
+/plugins install https://github.com/scottcwy/minipowers
+```
 
-  ```bash
-  /plugin install minipowers@minipowers-marketplace
-  ```
+Start a fresh session with `/new`. See [docs/README.kimi.md](docs/README.kimi.md).
 
 ### Antigravity
-
-Install Minipowers as a plugin from this repository:
 
 ```bash
 agy plugin install https://github.com/scottcwy/minipowers
 ```
 
-Antigravity runs the plugin's session-start hook, so Minipowers is active from
-the first message. Reinstall with the same command to update.
-
-### Codex App
-
-Minipowers is available via the [official Codex plugin marketplace](https://github.com/openai/plugins).
-
-- In the Codex app, click on Plugins in the sidebar.
-- You should see `Minipowers` in the Coding section.
-- Click the `+` next to Minipowers and follow the prompts.
-
-### Codex CLI
-
-Minipowers is available via the [official Codex plugin marketplace](https://github.com/openai/plugins).
-
-- Open the plugin search interface:
-
-  ```bash
-  /plugins
-  ```
-
-- Search for Minipowers:
-
-  ```bash
-  minipowers
-  ```
-
-- Select `Install Plugin`.
-
-### Cursor
-
-- In Cursor Agent chat, install from marketplace:
-
-  ```text
-  /add-plugin minipowers
-  ```
-
-- Or search for "minipowers" in the plugin marketplace.
-
-### Factory Droid
-
-- Register the marketplace:
-
-  ```bash
-  droid plugin marketplace add https://github.com/scottcwy/minipowers
-  ```
-
-- Install the plugin:
-
-  ```bash
-  droid plugin install minipowers@minipowers
-  ```
-
 ### Gemini CLI
 
-- Install the extension:
+```bash
+gemini extensions install https://github.com/scottcwy/minipowers
+```
 
-  ```bash
-  gemini extensions install https://github.com/scottcwy/minipowers
-  ```
+Update later with:
 
-- Update later:
-
-  ```bash
-  gemini extensions update minipowers
-  ```
-
-### GitHub Copilot CLI
-
-- Register the marketplace:
-
-  ```bash
-  copilot plugin marketplace add scottcwy/minipowers-marketplace
-  ```
-
-- Install the plugin:
-
-  ```bash
-  copilot plugin install minipowers@minipowers-marketplace
-  ```
-
-### Kimi Code
-
-Minipowers is available in Kimi Code's plugin marketplace.
-
-- Open Kimi Code's plugin manager:
-
-  ```text
-  /plugins
-  ```
-
-- Go to `Marketplace` > `Minipowers` and install it.
-
-- Or install directly from this repository:
-
-  ```text
-  /plugins install https://github.com/scottcwy/minipowers
-  ```
-
-- Detailed docs: [docs/README.kimi.md](docs/README.kimi.md)
-
-### OpenCode
-
-OpenCode uses its own plugin install; install Minipowers separately even if you
-already use it in another harness.
-
-- Tell OpenCode:
-
-  ```
-  Fetch and follow instructions from https://raw.githubusercontent.com/scottcwy/minipowers/refs/heads/main/.opencode/INSTALL.md
-  ```
-
-- Detailed docs: [docs/README.opencode.md](docs/README.opencode.md)
+```bash
+gemini extensions update minipowers
+```
 
 ### Pi
-
-Install Minipowers as a Pi package from this repository:
 
 ```bash
 pi install git:github.com/scottcwy/minipowers
 ```
 
-For local development, run Pi with this checkout loaded as a temporary package:
+For local development:
 
 ```bash
 pi -e /path/to/minipowers
 ```
 
-The Pi package loads the Minipowers skills and a small extension that injects the `using-minipowers` bootstrap at session startup and again after compaction. Pi has native skills, so no compatibility `Skill` tool is required. Subagent and task-list tools remain optional Pi companion packages.
+### Cursor and Copilot CLI
 
-## The Basic Workflow
+The repository includes Cursor and shared hook manifests, but this fork does not claim marketplace availability. Use a local/plugin-from-source installation supported by your current harness version, then start a fresh session and verify that `using-minipowers` is injected.
 
-1. **brainstorming** - Activates before writing code. Refines rough ideas through questions, explores alternatives, presents design in sections for validation. Saves design document.
+## How to use Minipowers
 
-2. **using-git-worktrees** - Activates after design approval. Creates isolated workspace on new branch, runs project setup, verifies clean test baseline.
+Once installed as a plugin, Minipowers injects `using-minipowers` at session start and the agent selects relevant skills automatically. You can also invoke a skill explicitly:
 
-3. **writing-plans** - Activates with approved design. Breaks work into bite-sized tasks (2-5 minutes each). Every task has exact file paths, complete code, verification steps.
+```text
+Use $brainstorming to help me design a local-first notes app.
+Use $writing-plans to create a plan for one bounded parser function. Plan only.
+Use $systematic-debugging to diagnose this failing test before proposing a fix.
+Use $test-driven-development while implementing this bug fix.
+```
 
-4. **subagent-driven-development** or **executing-plans** - Activates with plan. Dispatches fresh subagent per task with two-stage review (spec compliance, then code quality), or executes in batches with human checkpoints.
+Plugin systems that display qualified names may show the same skills as `minipowers:brainstorming`, `minipowers:writing-plans`, and so on.
 
-5. **test-driven-development** - Activates during implementation. Enforces RED-GREEN-REFACTOR: write failing test, watch it fail, write minimal code, watch it pass, commit. Deletes code written before tests.
+Typical flow:
 
-6. **requesting-code-review** - Activates between tasks. Reviews against plan, reports issues by severity. Critical issues block progress.
+1. `brainstorming` clarifies a new design before implementation.
+2. `writing-plans` selects Compact or Detailed based on scope and risk.
+3. `test-driven-development` establishes RED before implementation.
+4. `systematic-debugging` handles unexpected failures with root-cause evidence.
+5. `requesting-code-review` and `verification-before-completion` provide completion gates.
+6. `finishing-a-development-branch` guides merge, PR, or cleanup decisions.
 
-7. **finishing-a-development-branch** - Activates when tasks complete. Verifies tests, presents options (merge/PR/keep/discard), cleans up worktree.
+Minipowers works best on harnesses with subagent support. Without subagents, use the inline execution path documented by the skills.
 
-**The agent checks for relevant skills before any task.** Mandatory workflows, not suggestions.
+## Updating and uninstalling
 
-## What's Inside
+For Git-based installations:
 
-### Skills Library
+```bash
+git -C ~/.codex/minipowers pull --ff-only
+```
 
-**Testing**
-- **test-driven-development** - RED-GREEN-REFACTOR cycle (includes testing anti-patterns reference)
+Use the update command or plugin manager native to Claude Code, OpenCode, Kimi, Gemini, Antigravity, or Pi when installed through that harness.
 
-**Debugging**
-- **systematic-debugging** - 4-phase root cause process (includes root-cause-tracing, defense-in-depth, condition-based-waiting techniques)
-- **verification-before-completion** - Ensure it's actually fixed
+To remove the manual Codex installation, delete the symlinks that point into `~/.codex/minipowers`, then remove that clone. Do not delete unrelated personal skills.
 
-**Collaboration** 
-- **brainstorming** - Socratic design refinement
-- **writing-plans** - Detailed implementation plans
-- **executing-plans** - Batch execution with checkpoints
-- **dispatching-parallel-agents** - Concurrent subagent workflows
-- **requesting-code-review** - Pre-review checklist
-- **receiving-code-review** - Responding to feedback
-- **using-git-worktrees** - Parallel development branches
-- **finishing-a-development-branch** - Merge/PR decision workflow
-- **subagent-driven-development** - Fast iteration with two-stage review (spec compliance, then code quality)
+## Troubleshooting
 
-**Meta**
-- **testing-skills** - Behavior-driven evaluation for skills and workflow instructions
-- **using-minipowers** - Introduction to the skills system
+- Start a new task/session after every install or update.
+- Confirm `skills/using-minipowers/SKILL.md` exists in the installed package.
+- Ask the agent: `Which Minipowers skills are available?`
+- Explicitly invoke `$using-minipowers` if using the manual Codex skill installation.
+- Run the platform-specific test or diagnostic described under `docs/` if bootstrap injection is missing.
+- Report reproducible issues at <https://github.com/scottcwy/minipowers/issues>.
 
-## Philosophy
+## Validation status
 
-- **Test-Driven Development** - Write tests first, always
-- **Systematic over ad-hoc** - Process over guessing
-- **Complexity reduction** - Simplicity as primary goal
-- **Evidence over claims** - Verify before declaring success
+The published branch is gated by structural validation for all skills, workflow V2 behavior checks, symlink-containment security tests, shell lint, Codex sync tests, session-start hooks, OpenCode, Kimi, Antigravity, Pi, and branding-contract tests. Stored workflow evidence distinguishes authoritative partial route samples from unavailable full-route telemetry rather than inventing measurements.
 
-Read [the original release announcement](https://blog.fsck.com/2025/10/09/minipowers/).
+## Upstream attribution
 
-## Contributing
+Minipowers is a derivative of [obra/superpowers](https://github.com/obra/superpowers), originally created by Jesse Vincent and contributors. The original MIT license and Git history are preserved. See [NOTICE.md](NOTICE.md) for fork details.
 
-The general contribution process for Minipowers is below. Keep in mind that we don't generally accept contributions of new skills and that any updates to skills must work across all of the coding agents we support.
-
-1. Fork the repository
-2. Switch to the 'dev' branch
-3. Create a branch for your work
-4. Follow the `testing-skills` skill for behavior-changing skill updates; use your platform's authoring guidance for packaging and metadata
-5. Submit a PR, being sure to fill in the pull request template.
-
-Skill-behavior tests use the drill eval harness from [minipowers-evals](https://github.com/prime-radiant-inc/minipowers-evals/), cloned into `evals/` — see `evals/README.md` for setup. Plugin-infrastructure tests live at `tests/` and run via the relevant `run-*.sh` or `npm test`.
-
-See `skills/testing-skills/SKILL.md` for the complete behavior-testing guide.
-
-## Updating
-
-Minipowers updates are somewhat coding-agent dependent, but are often automatic.
+Minipowers is an independent fork. It is not an official Superpowers release and does not claim placement in upstream or vendor-operated marketplaces.
 
 ## License
 
-MIT License - see LICENSE file for details
-
-## Visual companion telemetry
-
-Because skills and plugins don't provide any feedback to creators, we have no idea how many of you are using Minipowers. By default, the Prime Radiant logo on brainstorming's optional visual companion feature is loaded from our website. It includes the version of Minipowers in use. It does not include any details about your project, prompt, or coding agent. We don't see your clicks or anything about what you're building. This helps us have a rough idea of how many folks are using Minipowers and which version of Minipowers they're using. It's 100% optional. To disable this, set the environment variable `SUPERPOWERS_DISABLE_TELEMETRY` to any true value. Minipowers also honors Claude Code's `DISABLE_TELEMETRY` and `CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC` opt-outs.
-
-## Community
-
-Minipowers is built by [Jesse Vincent](https://blog.fsck.com) and the rest of the folks at [Prime Radiant](https://primeradiant.com).
-
-- **Discord**: [Join us](https://discord.gg/35wsABTejz) for community support, questions, and sharing what you're building with Minipowers
-- **Issues**: https://github.com/scottcwy/minipowers/issues
-- **Release announcements**: [Sign up](https://primeradiant.com/minipowers/) to get notified about new versions
+MIT. See [LICENSE](LICENSE).

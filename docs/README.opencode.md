@@ -91,7 +91,7 @@ To pin a specific version, use a branch or tag:
 
 ```json
 {
-  "plugin": ["minipowers@git+https://github.com/scottcwy/minipowers.git#v5.0.3"]
+  "plugin": ["minipowers@git+https://github.com/scottcwy/minipowers.git#main"]
 }
 ```
 

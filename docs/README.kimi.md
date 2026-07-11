@@ -4,26 +4,16 @@ Complete guide for using Minipowers with [Kimi Code](https://github.com/Moonshot
 
 ## Installation
 
-Minipowers is available in Kimi Code's plugin marketplace.
-
-Open the plugin manager:
-
-```text
-/plugins
-```
-
-Go to `Marketplace` > `Minipowers` and install it.
-
-You can also install from this repository:
+Install directly from this repository:
 
 ```text
 /plugins install https://github.com/scottcwy/minipowers
 ```
 
-For unreleased validation against `dev`, pin the branch explicitly:
+To pin the published branch explicitly:
 
 ```text
-/plugins install https://github.com/scottcwy/minipowers/tree/dev
+/plugins install https://github.com/scottcwy/minipowers/tree/main
 ```
 
 Kimi Code applies plugin changes to new sessions. After installing, updating, enabling, disabling, or reloading a plugin, start a fresh session with `/new`.
@@ -57,13 +47,13 @@ Skills describe actions instead of hard-coding one runtime's tool names. On Kimi
 
 ## Updating
 
-Use Kimi Code's plugin manager:
+Use Kimi Code's plugin manager to update or reinstall from `main`:
 
 ```text
 /plugins
 ```
 
-Select Minipowers and update it from there. Start a fresh session with `/new` after updating.
+Start a fresh session with `/new` after updating.
 
 ## Troubleshooting
 
@@ -73,12 +63,12 @@ Select Minipowers and update it from there. Start a fresh session with `/new` af
 2. Make sure the plugin is enabled.
 3. Start a fresh session with `/new` after install or update.
 
-### Direct GitHub install used an old release
+### Direct GitHub install used a cached revision
 
-Kimi Code installs the latest GitHub release for a bare repository URL when one exists. To test unreleased changes before the next Minipowers release, install the branch explicitly:
+Install the branch explicitly, then start a new session:
 
 ```text
-/plugins install https://github.com/scottcwy/minipowers/tree/dev
+/plugins install https://github.com/scottcwy/minipowers/tree/main
 ```
 
 ### Skills not triggering

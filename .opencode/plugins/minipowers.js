@@ -86,6 +86,8 @@ When skills request actions, substitute OpenCode equivalents:
 
 Use OpenCode's native \`skill\` tool to list and load skills.`;
 
+    const namespaceGuidance = `Qualified bundled skill names use \`minipowers:<skill-name>\`; personal and project skills remain unqualified.`;
+
     _bootstrapCache = `<EXTREMELY_IMPORTANT>
 You have minipowers.
 
@@ -94,6 +96,8 @@ You have minipowers.
 ${content}
 
 ${toolMapping}
+
+${namespaceGuidance}
 </EXTREMELY_IMPORTANT>`;
 
     return _bootstrapCache;

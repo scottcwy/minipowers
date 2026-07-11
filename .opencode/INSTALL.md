@@ -59,7 +59,7 @@ To pin a specific version:
 
 ```json
 {
-  "plugin": ["minipowers@git+https://github.com/scottcwy/minipowers.git#v5.0.3"]
+  "plugin": ["minipowers@git+https://github.com/scottcwy/minipowers.git#main"]
 }
 ```
 

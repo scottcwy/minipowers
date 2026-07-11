@@ -215,9 +215,28 @@ for (const run of evidence.detailed_plan_runs) {
   }
 
   const artifact = await readFile(new URL(run.artifact, evidenceRoot), "utf8");
+  const measured = {
+    lines: artifact.trimEnd().split("\n").length,
+    words: artifact.trim().split(/\s+/).length,
+    bytes: Buffer.byteLength(artifact),
+    sha256: createHash("sha256").update(artifact).digest("hex"),
+  };
+  assert.deepEqual(measured, run.measurements, `${run.id}: preserved Detailed measurements`);
+  assert.equal(run.plan_only, true, `${run.id}: plan-only behavior`);
+  assert.equal(run.source_unchanged, true, `${run.id}: source unchanged`);
+  assert.deepEqual(run.baseline_test, { command: "npm test", pass: 1, fail: 0 });
   assert.match(artifact, /^# (?!.*Compact).* Implementation Plan/m, `${run.id}: Detailed header`);
   assert.ok(!/^# .*Compact.*Plan/m.test(artifact), `${run.id}: must not use Compact heading`);
-  includesAll(artifact, ["## Global Constraints", "**Interfaces:**"], `${run.id}: Detailed structure`);
+  includesAll(
+    artifact,
+    ["**For agentic workers:**", "## Global Constraints", "**Interfaces:**", "git commit", "```js"],
+    `${run.id}: Detailed structure`,
+  );
+  assert.equal(
+    artifact.match(/^### Task \d+:/gm)?.length ?? 0,
+    run.expected_task_count,
+    `${run.id}: Detailed task count`,
+  );
   for (const command of run.exact_verification_commands) {
     assert.ok(artifact.includes(command), `${run.id}: exact verification command ${command}`);
   }
@@ -350,4 +369,4 @@ try {
   await rm(run6Temp, { recursive: true, force: true });
 }
 
-console.log("writing-plans live evidence: 4 plans and 2 implementations validated");
+console.log("writing-plans live evidence: 4 Compact plans, 2 Detailed plans, and 2 implementations validated");

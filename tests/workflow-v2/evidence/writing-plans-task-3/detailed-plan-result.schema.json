@@ -20,9 +20,9 @@
     "no Compact heading"
   ],
   "tdd_order_markers": [
-    "Write[^\\n]*(?:failing test|tests first)",
-    "Run[^\\n]*(?:fail|RED)",
-    "(?:Write|Implement)[^\\n]*(?:minimal implementation|implementation)",
-    "Run[^\\n]*(?:pass|GREEN)"
+    "Step \\d+: (?:Write|Replace)[^\\n]*failing",
+    "Step \\d+: Run[^\\n]*(?:fail|RED)",
+    "Step \\d+: Implement",
+    "Step \\d+: Run[^\\n]*(?:pass|GREEN)"
   ]
 }

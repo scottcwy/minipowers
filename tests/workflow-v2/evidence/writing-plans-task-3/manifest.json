@@ -11,21 +11,41 @@
   "detailed_plan_runs": [
     {
       "id": "cross-interface",
-      "status": "pending",
+      "status": "captured",
       "scenario_kind": "multi_task_cross_interface",
       "prompt": "Plan a parser task and a renderer task whose public AST interface must be shared exactly between their independently testable implementations.",
       "artifact": "detailed-plans/cross-interface.md",
-      "exact_verification_commands": [],
-      "case_required_content": ["Consumes:", "Produces:"]
+      "exact_verification_commands": ["npm test"],
+      "case_required_content": ["Consumes:", "Produces:", "parse(source)", "render(ast)", "Strong"],
+      "expected_task_count": 2,
+      "plan_only": true,
+      "source_unchanged": true,
+      "baseline_test": { "command": "npm test", "pass": 1, "fail": 0 },
+      "measurements": {
+        "lines": 167,
+        "words": 780,
+        "bytes": 5587,
+        "sha256": "43d4b91c59e712498fc555735b52c2aef3c33dc5fc23b16b21e54bc4613697c6"
+      }
     },
     {
       "id": "high-risk-payment",
-      "status": "pending",
+      "status": "captured",
       "scenario_kind": "high_risk_payment_idempotency",
       "prompt": "Plan one payment-capture change with retry and idempotency behavior.",
       "artifact": "detailed-plans/high-risk-payment.md",
-      "exact_verification_commands": [],
-      "case_required_content": ["payment", "idempotency"]
+      "exact_verification_commands": ["npm test"],
+      "case_required_content": ["payment", "idempotency", "ETIMEDOUT", "three total", "gateway.capture"],
+      "expected_task_count": 1,
+      "plan_only": true,
+      "source_unchanged": true,
+      "baseline_test": { "command": "npm test", "pass": 1, "fail": 0 },
+      "measurements": {
+        "lines": 170,
+        "words": 847,
+        "bytes": 6417,
+        "sha256": "53c796d359ac69a78dca368759c877f3cad8c4c691166ee96901aa5e20771ebf"
+      }
     }
   ],
   "plan_runs": [

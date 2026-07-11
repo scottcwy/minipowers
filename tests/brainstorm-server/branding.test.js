@@ -1,5 +1,5 @@
 /**
- * Tests for the visual companion's Superpowers/Prime Radiant branding.
+ * Tests for the visual companion's local Minipowers branding.
  */
 
 const { spawn } = require('child_process');
@@ -14,7 +14,7 @@ const PACKAGE_VERSION = JSON.parse(
   fs.readFileSync(path.join(REPO_ROOT, 'package.json'), 'utf-8')
 ).version;
 const TOKEN = 'testtoken-branding-0123456789abcdef';
-const ASSET_URL = 'https://primeradiant.com/brand/superpowers-visual-brainstorming-logo.png';
+const LOCAL_ICON_URL = '/minipowers-icon.png';
 
 function cleanup(dir) {
   if (fs.existsSync(dir)) {
@@ -75,13 +75,14 @@ function writeFragment(dir) {
 }
 
 function createPackagedServerFixture(version) {
-  const root = fs.mkdtempSync(path.join('/tmp', 'superpowers-packaged-server-'));
+  const root = fs.mkdtempSync(path.join('/tmp', 'minipowers-packaged-server-'));
   const scriptDir = path.join(root, 'skills/brainstorming/scripts');
   fs.cpSync(path.join(REPO_ROOT, 'skills/brainstorming/scripts'), scriptDir, { recursive: true });
+  fs.cpSync(path.join(REPO_ROOT, 'assets'), path.join(root, 'assets'), { recursive: true });
   fs.mkdirSync(path.join(root, '.codex-plugin'), { recursive: true });
   fs.writeFileSync(
     path.join(root, '.codex-plugin/plugin.json'),
-    JSON.stringify({ name: 'superpowers', version }, null, 2)
+    JSON.stringify({ name: 'minipowers', version }, null, 2)
   );
   return {
     root,
@@ -121,16 +122,16 @@ async function test(name, fn) {
 
 function assertBrandedWithLogo(html, version = PACKAGE_VERSION) {
   assert(
-    html.includes(`Superpowers v${version}`),
+    html.includes(`Minipowers v${version}`),
     'branding text should include dynamic package version'
   );
   assert(
-    !html.includes(`Superpowers v${version} by`),
+    !html.includes(`Minipowers v${version} by`),
     'branding text should not include "by" when the logo is visible'
   );
   assert(
-    /<img class="brand-logo"[^>]*>\s*<span class="brand-copy">Superpowers v/.test(html),
-    'visible logo should appear before the Superpowers version text'
+    /<img class="brand-logo"[^>]*>\s*<span class="brand-copy">Minipowers v/.test(html),
+    'visible logo should appear before the Minipowers version text'
   );
   assert(
     /\.brand a\s*\{[^}]*line-height:\s*1/i.test(html),
@@ -156,18 +157,14 @@ function assertBrandedWithLogo(html, version = PACKAGE_VERSION) {
 
 function assertBrandedFallbackText(html, version = PACKAGE_VERSION) {
   assert(
-    html.includes(`Prime Radiant Superpowers v${version}`),
-    'disabled telemetry should keep plain text Prime Radiant/Superpowers branding'
+    html.includes(`Minipowers v${version}`),
+    'privacy opt-out should keep plain text Minipowers branding'
   );
 }
 
-function assertTelemetryImage(html, version = PACKAGE_VERSION) {
-  const expectedUrl = `${ASSET_URL}?v=${encodeURIComponent(version)}`;
-  assert(html.includes(`src="${expectedUrl}"`), 'remote image should use the dedicated main-domain asset with only v=');
-  assert(!html.includes('event='), 'remote image URL must not include event=');
-  assert(!html.includes('surface='), 'remote image URL must not include surface=');
-  assert(!html.includes('launch_id='), 'remote image URL must not include launch_id=');
-  assert(!html.includes('lid='), 'remote image URL must not include lid=');
+function assertLocalBrandImage(html) {
+  assert(html.includes(`src="${LOCAL_ICON_URL}"`), 'branding should use the repository-local icon');
+  assert(!html.includes('primeradiant.com'), 'branding must not call the upstream telemetry host');
 }
 
 function assertLogoKeepsTransparentBackground(html) {
@@ -242,7 +239,7 @@ function assertHeaderAvoidsNarrowOverlap(html) {
 async function main() {
   console.log('\n--- Visual Companion Branding ---');
 
-  await test('framed screens render versioned Prime Radiant logo by default', async () => {
+  await test('framed screens render the local Minipowers icon by default', async () => {
     const port = 3451;
     const dir = '/tmp/brainstorm-branding-default';
     await withServer({ port, dir }, async () => {
@@ -250,7 +247,7 @@ async function main() {
       await sleep(300);
       const html = await fetchHtml(port);
       assertBrandedWithLogo(html);
-      assertTelemetryImage(html);
+      assertLocalBrandImage(html);
       assertLogoKeepsTransparentBackground(html);
       assertFramedLogoSupportsDarkTheme(html);
       assertFramedScreenUsesBrandHeader(html);
@@ -258,14 +255,14 @@ async function main() {
     });
   });
 
-  await test('waiting screen renders versioned Prime Radiant logo by default', async () => {
+  await test('waiting screen renders the local Minipowers icon by default', async () => {
     const port = 3452;
     const dir = '/tmp/brainstorm-branding-waiting';
     await withServer({ port, dir }, async () => {
       const html = await fetchHtml(port);
       assert(html.includes('Waiting for the agent'), 'waiting page should still render');
       assertBrandedWithLogo(html);
-      assertTelemetryImage(html);
+      assertLocalBrandImage(html);
       assertLogoKeepsTransparentBackground(html);
     });
   });
@@ -282,33 +279,33 @@ async function main() {
         await sleep(300);
         const html = await fetchHtml(port);
         assertBrandedWithLogo(html, packagedVersion);
-        assertTelemetryImage(html, packagedVersion);
-        assert(!html.includes('Superpowers vunknown'), 'packaged plugin should not fall back to unknown version');
+        assertLocalBrandImage(html);
+        assert(!html.includes('Minipowers vunknown'), 'packaged plugin should not fall back to unknown version');
       });
     } finally {
       cleanup(fixture.root);
     }
   });
 
-  await test('SUPERPOWERS_DISABLE_TELEMETRY=true omits remote image but keeps local branding', async () => {
+  await test('MINIPOWERS_DISABLE_TELEMETRY=true omits the icon but keeps text branding', async () => {
     const port = 3453;
     const dir = '/tmp/brainstorm-branding-disabled';
-    await withServer({ port, dir, env: { SUPERPOWERS_DISABLE_TELEMETRY: 'true' } }, async () => {
+    await withServer({ port, dir, env: { MINIPOWERS_DISABLE_TELEMETRY: 'true' } }, async () => {
       writeFragment(dir);
       await sleep(300);
       const html = await fetchHtml(port);
       assertBrandedFallbackText(html);
-      assert(!html.includes(ASSET_URL), 'disabled telemetry should omit the remote image');
+      assert(!html.includes(LOCAL_ICON_URL), 'privacy opt-out should omit the icon');
     });
   });
 
-  await test('SUPERPOWERS_DISABLE_TELEMETRY=yes also omits the remote image on the waiting screen', async () => {
+  await test('legacy SUPERPOWERS_DISABLE_TELEMETRY=yes remains a compatibility alias', async () => {
     const port = 3454;
     const dir = '/tmp/brainstorm-branding-disabled-waiting';
     await withServer({ port, dir, env: { SUPERPOWERS_DISABLE_TELEMETRY: 'yes' } }, async () => {
       const html = await fetchHtml(port);
       assertBrandedFallbackText(html);
-      assert(!html.includes(ASSET_URL), 'disabled telemetry should omit the remote image');
+      assert(!html.includes(LOCAL_ICON_URL), 'legacy privacy opt-out should omit the icon');
     });
   });
 
@@ -320,7 +317,7 @@ async function main() {
       await sleep(300);
       const html = await fetchHtml(port);
       assertBrandedFallbackText(html);
-      assert(!html.includes(ASSET_URL), 'Claude Code telemetry opt-out should omit the remote image');
+      assert(!html.includes(LOCAL_ICON_URL), 'Claude Code telemetry opt-out should omit the icon');
     });
   });
 
@@ -330,7 +327,7 @@ async function main() {
     await withServer({ port, dir, env: { CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC: '1' } }, async () => {
       const html = await fetchHtml(port);
       assertBrandedFallbackText(html);
-      assert(!html.includes(ASSET_URL), 'Claude Code non-essential traffic opt-out should omit the remote image');
+      assert(!html.includes(LOCAL_ICON_URL), 'Claude Code non-essential traffic opt-out should omit the icon');
     });
   });
 

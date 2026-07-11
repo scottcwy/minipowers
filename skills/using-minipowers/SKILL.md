@@ -1,5 +1,5 @@
 ---
-name: using-superpowers
+name: using-minipowers
 description: Use when the user asks how installed skills should be selected, multiple skill descriptions clearly overlap for the same task, or a skill's platform activation mechanism is unclear. When the user explicitly requests another skill, activate that skill directly instead.
 ---
 

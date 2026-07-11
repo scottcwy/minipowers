@@ -1,13 +1,12 @@
 {
-  "name": "superpowers",
-  "description": "Core skills library for Claude Code: TDD, debugging, collaboration patterns, and proven techniques",
-  "version": "6.0.2",
+  "name": "minipowers",
+  "description": "Concise, evidence-driven planning, TDD, debugging, and delivery skills for Claude Code",
+  "version": "1.0.0",
   "author": {
-    "name": "Jesse Vincent",
-    "email": "jesse@fsck.com"
+    "name": "scottcwy"
   },
-  "homepage": "https://github.com/obra/superpowers",
-  "repository": "https://github.com/obra/superpowers",
+  "homepage": "https://github.com/scottcwy/minipowers",
+  "repository": "https://github.com/scottcwy/minipowers",
   "license": "MIT",
   "keywords": [
     "skills",

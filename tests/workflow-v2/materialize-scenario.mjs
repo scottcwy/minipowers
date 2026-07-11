@@ -8,7 +8,7 @@ import { isPathInside } from "./path-containment.mjs";
 
 const fixtureUrl = new URL("./routing-scenarios.json", import.meta.url);
 const fixture = JSON.parse(await readFile(fixtureUrl, "utf8"));
-const dedicatedRoot = resolve(tmpdir(), "superpowers-workflow-v2-fixtures");
+const dedicatedRoot = resolve(tmpdir(), "minipowers-workflow-v2-fixtures");
 const actionKinds = new Set(["build", "fix", "refactor", "release"]);
 const metadataOnlyNames = new Set([
   "SCENARIO_CONTEXT.md",

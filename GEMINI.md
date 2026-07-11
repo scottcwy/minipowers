@@ -1,2 +1,2 @@
-@./skills/using-superpowers/SKILL.md
-@./skills/using-superpowers/references/gemini-tools.md
+@./skills/using-minipowers/SKILL.md
+@./skills/using-minipowers/references/gemini-tools.md

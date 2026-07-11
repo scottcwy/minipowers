@@ -33,7 +33,7 @@ of human involvement will be closed without review.
 <!-- 1-3 sentences. What, not why — the "why" belongs above. -->
 
 ## Is this change appropriate for the core library?
-<!-- Superpowers core contains general-purpose skills and infrastructure
+<!-- Minipowers core contains general-purpose skills and infrastructure
      that benefit all users. Ask yourself:
 
      - Would this be useful to someone working on a completely different
@@ -73,7 +73,7 @@ of human involvement will be closed without review.
      runner), you MUST include a session transcript proving the
      integration actually works.
 
-     A real integration loads the `using-superpowers` bootstrap at session
+     A real integration loads the `using-minipowers` bootstrap at session
      start. The bootstrap is what causes skills to auto-trigger. Without
      it, the skills are dead weight — present on disk but never invoked
      at the right moments.
@@ -117,7 +117,7 @@ paste the complete transcript here
 
 ## Rigor
 
-- [ ] If this changes agent behavior: I used `superpowers:testing-skills`
+- [ ] If this changes agent behavior: I used `minipowers:testing-skills`
       and completed the applicable baseline, variation, and pressure tests
 - [ ] If this only changes skill packaging or metadata: I used the platform's
       skill-authoring guidance and structural validation

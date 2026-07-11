@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { isPathInside } from "./path-containment.mjs";
 
 const materializer = fileURLToPath(new URL("./materialize-scenario.mjs", import.meta.url));
-const dedicatedRoot = resolve(tmpdir(), "superpowers-workflow-v2-fixtures");
+const dedicatedRoot = resolve(tmpdir(), "minipowers-workflow-v2-fixtures");
 const suffix = `${process.pid}-${Date.now()}`;
 const normalWorkspace = join(dedicatedRoot, `materializer-test-${suffix}`);
 const linkPath = join(dedicatedRoot, `materializer-link-${suffix}`);

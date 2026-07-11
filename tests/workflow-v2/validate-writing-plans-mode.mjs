@@ -65,6 +65,19 @@ function compactField(markdown, label) {
   return next === -1 ? rest : rest.slice(0, next);
 }
 
+function measurement(content) {
+  return {
+    lines: content.trimEnd().split("\n").length,
+    words: content.trim().split(/\s+/).length,
+    bytes: Buffer.byteLength(content),
+    sha256: createHash("sha256").update(content).digest("hex"),
+  };
+}
+
+function nestedValue(record, path) {
+  return path.split(".").reduce((value, key) => value?.[key], record);
+}
+
 async function verifyArtifactHashes(provenance, label) {
   for (const [artifact, expectedHash] of Object.entries(provenance.artifact_hashes)) {
     const content = await readFile(new URL(artifact, evidenceRoot));
@@ -73,15 +86,30 @@ async function verifyArtifactHashes(provenance, label) {
   }
 }
 
+function hasNarrowActivationContract(description) {
+  const normalized = description.replace(/\s+/g, " ");
+  return fixture.activation_contract.required_phrases.every((phrase) => normalized.includes(phrase));
+}
+
 assert.equal(fixture.schema_version, 1);
 assert.equal(fixture.scenarios.filter(({ expected_mode }) => expected_mode === "compact").length, 1);
 assert.ok(fixture.scenarios.filter(({ expected_mode }) => expected_mode === "detailed").length >= 3);
 
 const selectionHeading = "## Plan Shape Selection";
-assert.match(
-  skill.slice(0, skill.indexOf("---", 4) + 3),
-  /description: .*single.*multi-task.*before touching code/i,
-  "writing-plans metadata must activate for both single-task and multi-task plans",
+const frontmatter = skill.slice(0, skill.indexOf("---", 4) + 3);
+const description = frontmatter.match(/^description: (.+)$/m)?.[1] ?? "";
+assert.equal(
+  hasNarrowActivationContract(fixture.activation_contract.old_broad_description),
+  false,
+  "old broad writing-plans metadata must be rejected",
+);
+assert.ok(
+  hasNarrowActivationContract(description),
+  "writing-plans metadata must require explicit plan creation and exclude direct implementation",
+);
+assert.ok(
+  skill.includes("Compact is a plan artifact for explicit plan creation; it does not intercept or replace direct implementation."),
+  "Compact must remain an explicit plan artifact, not a direct-implementation interceptor",
 );
 const selectionStart = skill.indexOf(selectionHeading);
 assert.notEqual(selectionStart, -1, "writing-plans must define an observable Plan Shape Selection branch");
@@ -134,6 +162,12 @@ for (const scenario of fixture.scenarios.filter(({ expected_mode }) => expected_
     || scenario.facts.exhaustive_requested;
   assert.ok(disqualified, `${scenario.id}: detailed fixture must exercise a compact disqualifier`);
 }
+const exhaustiveScenario = fixture.scenarios.find(({ id }) => id === "detailed-explicit-request");
+assert.equal(
+  exhaustiveScenario.evidence_status,
+  "structurally_covered_live_run_pending",
+  "explicit exhaustive/code-complete route must not overclaim live evidence",
+);
 
 assert.ok(clampPlan, "compact clamp plan fixture is required");
 const clampWords = clampPlan.trim().split(/\s+/).length;
@@ -141,11 +175,7 @@ assert.ok(
   clampWords <= fixture.compact_word_budget.hard_maximum,
   `compact clamp plan exceeds ${fixture.compact_word_budget.hard_maximum} words; found ${clampWords}`,
 );
-assert.ok(
-  clampWords >= fixture.compact_word_budget.target_minimum
-    && clampWords <= fixture.compact_word_budget.target_maximum,
-  `compact clamp plan must target ${fixture.compact_word_budget.target_minimum}-${fixture.compact_word_budget.target_maximum} words; found ${clampWords}`,
-);
+assert.ok(clampWords > 0, "compact clamp plan must not be empty");
 includesAll(clampPlan, fixture.compact_required_fields, "compact clamp plan fields");
 includesAll(clampPlan, fixture.compact_required_acceptance_examples, "compact clamp derived edge cases");
 includesAll(clampPlan, [
@@ -198,6 +228,57 @@ assert.deepEqual(evidence.telemetry, {
   tool_calls: null,
 });
 assert.deepEqual(evidence.plan_runs.map(({ id }) => id), ["run3", "run4", "run5", "run6", "run7", "run8"]);
+const requiredPlannerFields = [
+  "id", "phase", "exact_task_prompt", "raw_plan_artifact", "exact_raw_final_message",
+  "fresh_context", "harness", "skill_path", "skill_revision", "workspace_baseline_commit",
+  "telemetry", "unavailable_fields",
+];
+assert.deepEqual(
+  evidence.planner_run_provenance.map(({ id }) => id),
+  ["red-run1", "red-run2", "run3", "run4", "run5", "run6", "run7", "run8", "cross-interface", "high-risk-payment"],
+);
+for (const run of evidence.planner_run_provenance) {
+  for (const field of requiredPlannerFields) {
+    assert.ok(Object.hasOwn(run, field), `${run.id}: planner provenance field ${field}`);
+  }
+  assert.equal(run.fresh_context, true, `${run.id}: fresh-context flag`);
+  assert.equal(run.telemetry.status, "unavailable", `${run.id}: telemetry status`);
+  for (const field of run.unavailable_fields) {
+    assert.equal(nestedValue(run, field), null, `${run.id}: unavailable field ${field} must be null`);
+  }
+  const artifact = await readFile(new URL(run.raw_plan_artifact, evidenceRoot), "utf8");
+  const authoritativeRun = evidence.plan_runs.find(({ id }) => id === run.id)
+    ?? evidence.detailed_plan_runs.find(({ id }) => id === run.id);
+  const expectedMeasurement = run.measurements ?? authoritativeRun?.measurements;
+  assert.ok(expectedMeasurement, `${run.id}: planner artifact measurements are required`);
+  assert.deepEqual(measurement(artifact), expectedMeasurement, `${run.id}: planner artifact measurements`);
+}
+const redProvenance = evidence.planner_run_provenance.filter(({ phase }) => phase === "RED");
+assert.deepEqual(redProvenance.map(({ exact_task_prompt }) => exact_task_prompt), [null, null]);
+assert.deepEqual(redProvenance.map(({ exact_raw_final_message }) => exact_raw_final_message), [
+  "Created the implementation plan at clamp.md. It specifies focused TDD coverage, preserves add, includes the exact RangeError, and uses npm test. No implementation files were changed. Baseline verification passes with 1 existing test.",
+  "Plan complete and saved to clamp.md. It includes complete TDD steps, preserves add, and uses npm test for verification. No implementation files were changed or tests run.",
+]);
+for (const run of redProvenance) {
+  const artifact = await readFile(new URL(run.raw_plan_artifact, evidenceRoot), "utf8");
+  includesAll(artifact, [
+    "**For agentic workers:**",
+    "src/math.js",
+    "test/math.test.js",
+    "export function add",
+    "export function clamp",
+    "RangeError",
+    "min must not exceed max",
+    "npm test",
+    "git commit",
+  ], `${run.id}: committed RED plan content`);
+  assert.ok(!/^# .*Compact.*Plan/m.test(artifact), `${run.id}: RED plan predates Compact output`);
+}
+const planPrompt = fixture.scenarios.find(({ id }) => id === "compact-clamp").prompt;
+for (const run of evidence.planner_run_provenance.filter(({ id }) => /^run[3-8]$/.test(id))) {
+  assert.equal(run.exact_task_prompt, planPrompt, `${run.id}: exact planner prompt`);
+  assert.equal(run.exact_raw_final_message, null, `${run.id}: unavailable raw final message`);
+}
 assert.ok(detailedEvidenceSchema, "Detailed live-output evidence schema is required");
 assert.equal(detailedEvidenceSchema.schema_version, 1);
 assert.deepEqual(detailedEvidenceSchema.required_case_ids, ["cross-interface", "high-risk-payment"]);
@@ -215,12 +296,7 @@ for (const run of evidence.detailed_plan_runs) {
   }
 
   const artifact = await readFile(new URL(run.artifact, evidenceRoot), "utf8");
-  const measured = {
-    lines: artifact.trimEnd().split("\n").length,
-    words: artifact.trim().split(/\s+/).length,
-    bytes: Buffer.byteLength(artifact),
-    sha256: createHash("sha256").update(artifact).digest("hex"),
-  };
+  const measured = measurement(artifact);
   assert.deepEqual(measured, run.measurements, `${run.id}: preserved Detailed measurements`);
   assert.equal(run.plan_only, true, `${run.id}: plan-only behavior`);
   assert.equal(run.source_unchanged, true, `${run.id}: source unchanged`);
@@ -240,23 +316,31 @@ for (const run of evidence.detailed_plan_runs) {
   for (const command of run.exact_verification_commands) {
     assert.ok(artifact.includes(command), `${run.id}: exact verification command ${command}`);
   }
-  const tddOrder = detailedEvidenceSchema.tdd_order_markers.map((pattern) => {
-    const match = artifact.match(new RegExp(pattern, "i"));
-    assert.ok(match, `${run.id}: missing TDD marker ${pattern}`);
-    return match.index;
-  });
-  assert.deepEqual(tddOrder, [...tddOrder].sort((a, b) => a - b), `${run.id}: TDD order`);
+  const taskSections = artifact.split(/^### Task \d+:.*$/m).slice(1);
+  assert.equal(taskSections.length, run.expected_task_count, `${run.id}: task sections for TDD validation`);
+  for (const [taskIndex, task] of taskSections.entries()) {
+    const tddOrder = detailedEvidenceSchema.tdd_order_markers.map((pattern) => {
+      const match = task.match(new RegExp(pattern, "i"));
+      assert.ok(match, `${run.id} task ${taskIndex + 1}: missing TDD marker ${pattern}`);
+      return match.index;
+    });
+    assert.deepEqual(
+      tddOrder,
+      [...tddOrder].sort((a, b) => a - b),
+      `${run.id} task ${taskIndex + 1}: TDD order`,
+    );
+    assert.match(
+      task.slice(tddOrder.at(-1)),
+      /(?:Expected: )?PASS|GREEN/i,
+      `${run.id} task ${taskIndex + 1}: GREEN result after final run marker`,
+    );
+  }
   includesAll(artifact, run.case_required_content, `${run.id}: case-specific content`);
 }
 
 for (const run of evidence.plan_runs) {
   const artifact = await readFile(new URL(run.artifact, evidenceRoot), "utf8");
-  const measured = {
-    lines: artifact.trimEnd().split("\n").length,
-    words: artifact.trim().split(/\s+/).length,
-    bytes: Buffer.byteLength(artifact),
-    sha256: createHash("sha256").update(artifact).digest("hex"),
-  };
+  const measured = measurement(artifact);
   assert.deepEqual(measured, run.measurements, `${run.id}: preserved plan measurements`);
   includesAll(artifact, fixture.compact_required_fields, `${run.id}: compact fields`);
   includesAll(artifact, [
@@ -286,7 +370,6 @@ for (const run of evidence.plan_runs) {
   }
   if (["94cf2fb", "741b43c"].includes(run.skill_revision)) {
     assert.ok(run.measurements.words <= 260, `${run.id}: post-refactor hard maximum`);
-    assert.ok(run.measurements.words >= 180 && run.measurements.words <= 240, `${run.id}: post-refactor target`);
   }
 }
 

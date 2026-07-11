@@ -101,6 +101,30 @@ function resolvedSeedFiles(scenario, scenarioSetup) {
   return seedFiles;
 }
 
+async function nearestExistingParent(path) {
+  let candidate = path;
+  while (true) {
+    try {
+      return await realpath(candidate);
+    } catch (error) {
+      if (error.code !== "ENOENT") throw error;
+      const parent = dirname(candidate);
+      if (parent === candidate) throw error;
+      candidate = parent;
+    }
+  }
+}
+
+async function assertCanonicalParentInsideRoot(path) {
+  const [realRoot, realParent] = await Promise.all([
+    realpath(dedicatedRoot),
+    nearestExistingParent(path),
+  ]);
+  if (realParent !== realRoot && !realParent.startsWith(`${realRoot}/`)) {
+    throw new Error("--output resolved path escapes the dedicated fixture root");
+  }
+}
+
 const args = parseArgs(process.argv.slice(2));
 
 if (args.list) {
@@ -129,6 +153,7 @@ if (args.output) {
   if (!workspace.startsWith(`${dedicatedRoot}/`)) {
     throw new Error(`--output must be inside ${dedicatedRoot}`);
   }
+  await assertCanonicalParentInsideRoot(workspace);
   if (args.force) {
     const [realRoot, realWorkspace] = await Promise.all([
       realpath(dedicatedRoot),

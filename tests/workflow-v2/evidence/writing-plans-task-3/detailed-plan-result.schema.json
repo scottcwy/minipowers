@@ -23,6 +23,6 @@
     "Step \\d+: (?:Write|Replace)[^\\n]*failing",
     "Step \\d+: Run[^\\n]*(?:fail|RED)",
     "Step \\d+: Implement",
-    "Step \\d+: Run[^\\n]*(?:pass|GREEN)"
+    "Step \\d+: Run[^\\n]*(?:pass|GREEN|final|verification|behavior)"
   ]
 }

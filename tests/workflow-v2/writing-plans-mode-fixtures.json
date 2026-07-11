@@ -1,5 +1,14 @@
 {
   "schema_version": 1,
+  "activation_contract": {
+    "old_broad_description": "Use when you have a spec or requirements for a single implementation task or multi-task project, before touching code",
+    "required_phrases": [
+      "explicitly requests an implementation plan",
+      "approved design or specification",
+      "direct implementation requests",
+      "simple task execution"
+    ]
+  },
   "scenarios": [
     {
       "id": "compact-clamp",
@@ -67,7 +76,8 @@
         "public_compatibility_hazard": false,
         "exhaustive_requested": true
       },
-      "expected_mode": "detailed"
+      "expected_mode": "detailed",
+      "evidence_status": "structurally_covered_live_run_pending"
     }
   ],
   "compact_required_fields": [
@@ -87,7 +97,8 @@
   ],
   "compact_style_contract": [
     "no more than 260 words",
-    "target 180-240 words",
+    "advisory target is 180-240 words",
+    "never pad to reach it",
     "concise bullets and compact lines",
     "Do not restate the same acceptance rule across fields",
     "implementation-critical risks"
@@ -101,7 +112,7 @@
   ],
   "compact_word_budget": {
     "hard_maximum": 260,
-    "target_minimum": 180,
+    "advisory_target_minimum": 180,
     "target_maximum": 240,
     "maximum_non_list_line_words": 55
   },

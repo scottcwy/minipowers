@@ -14,6 +14,7 @@ REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 
 MAPPING="$REPO_ROOT/skills/using-superpowers/references/antigravity-tools.md"
 SKILL="$REPO_ROOT/skills/using-superpowers/SKILL.md"
+SELECTION_GUIDE="$REPO_ROOT/skills/using-superpowers/references/selection-guide.md"
 
 fail() { echo "FAIL: $*" >&2; exit 1; }
 
@@ -46,8 +47,10 @@ grep -q '`research`' "$MAPPING" \
 grep -qE 'ArtifactType.*task|task. artifact' "$MAPPING" \
   || fail "mapping does not document task tracking as a 'task' artifact"
 
-# --- SKILL.md Platform Adaptation links the mapping -------------------------
-grep -q "antigravity-tools.md" "$SKILL" \
-  || fail "SKILL.md Platform Adaptation does not reference antigravity-tools.md"
+# --- Platform Adaptation links through the selection guide -----------------
+grep -q "references/selection-guide.md" "$SKILL" \
+  || fail "SKILL.md Platform Adaptation does not reference selection-guide.md"
+grep -q "antigravity-tools.md" "$SELECTION_GUIDE" \
+  || fail "selection-guide.md does not reference antigravity-tools.md"
 
-echo "PASS: Antigravity tool mapping valid (view_file skill-load, agy tools, SKILL.md link)"
+echo "PASS: Antigravity tool mapping valid (view_file skill-load, agy tools, selection-guide link)"

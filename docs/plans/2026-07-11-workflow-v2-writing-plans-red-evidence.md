@@ -12,17 +12,22 @@ Both plans were correct and did not modify implementation. Both nevertheless dup
 
 ## Preserved measurements
 
-| Run | Workspace artifact | Lines | Words | Bytes | SHA-256 |
-|---|---|---:|---:|---:|---|
-| 1 | `/Users/macbookpro/Desktop/Codex/Skills/.workflow-v2-red/plan-run-1/docs/superpowers/plans/clamp.md` | 111 | 539 | 3668 | `49a0fde3ee9f91685aa599f3753b27d26742257ef8c53b5b8bb8c8d5db9d4391` |
-| 2 | `/Users/macbookpro/Desktop/Codex/Skills/.workflow-v2-red/plan-run-2/docs/superpowers/plans/clamp.md` | 124 | 547 | 3663 | `1e5f07b8e281ff814916f44e79f57dc424d7fddc2e95e27228c0680c6928f1aa` |
+| Run | Committed artifact | Historical workspace provenance | Lines | Words | Bytes | SHA-256 |
+|---|---|---|---:|---:|---:|---|
+| 1 | `tests/workflow-v2/evidence/writing-plans-task-3/red-plans/run1-clamp.md` | `/Users/macbookpro/Desktop/Codex/Skills/.workflow-v2-red/plan-run-1/docs/superpowers/plans/clamp.md` | 111 | 539 | 3668 | `49a0fde3ee9f91685aa599f3753b27d26742257ef8c53b5b8bb8c8d5db9d4391` |
+| 2 | `tests/workflow-v2/evidence/writing-plans-task-3/red-plans/run2-clamp.md` | `/Users/macbookpro/Desktop/Codex/Skills/.workflow-v2-red/plan-run-2/docs/superpowers/plans/clamp.md` | 124 | 547 | 3663 | `1e5f07b8e281ff814916f44e79f57dc424d7fddc2e95e27228c0680c6928f1aa` |
 
-Reproduce the measurements while the preserved workspaces are available:
+Reproduce the measurements from the committed copies:
 
 ```text
-wc -l -w -c <workspace>/docs/superpowers/plans/clamp.md
-shasum -a 256 <workspace>/docs/superpowers/plans/clamp.md
+wc -l -w -c tests/workflow-v2/evidence/writing-plans-task-3/red-plans/*.md
+shasum -a 256 tests/workflow-v2/evidence/writing-plans-task-3/red-plans/*.md
 ```
+
+Per-run RED and GREEN planner provenance is recorded in
+`tests/workflow-v2/evidence/writing-plans-task-3/manifest.json`. Values not
+captured at run time are `null` and explicitly listed in each record's
+`unavailable_fields`; they are not reconstructed from later summaries.
 
 ## Observable cost finding
 

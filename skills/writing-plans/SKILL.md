@@ -1,6 +1,6 @@
 ---
 name: writing-plans
-description: Use when you have a spec or requirements for a single implementation task or multi-task project, before touching code
+description: Use when the user explicitly requests an implementation plan, or when an approved design or specification is ready to be converted into one. Do not use for direct implementation requests or simple task execution.
 ---
 
 # Writing Plans
@@ -8,6 +8,8 @@ description: Use when you have a spec or requirements for a single implementatio
 ## Overview
 
 Choose the plan shape first. Detailed plans assume the engineer has zero context for our codebase and questionable taste; compact plans carry the complete implementation contract for one bounded task without duplicating the implementation. DRY. YAGNI. TDD.
+
+Compact is a plan artifact for explicit plan creation; it does not intercept or replace direct implementation.
 
 Assume they are a skilled developer, but know almost nothing about our toolset or problem domain. Assume they don't know good test design very well.
 
@@ -35,8 +37,8 @@ Use Compact only when all are true:
 
 Write these fields and no others by default:
 
-Keep the Compact plan to no more than 260 words; target 180-240 words. Use
-concise bullets and compact lines. Do not restate the same acceptance rule
+Keep the Compact plan to no more than 260 words; the advisory target is
+180-240 words, but never pad to reach it. Use concise bullets and compact lines. Do not restate the same acceptance rule
 across fields; put each rule once in its most relevant field. Include only
 implementation-critical risks; otherwise write `None identified`.
 Compress wording, never acceptance. Include every explicit or derived edge

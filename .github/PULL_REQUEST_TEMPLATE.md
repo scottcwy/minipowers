@@ -117,9 +117,11 @@ paste the complete transcript here
 
 ## Rigor
 
-- [ ] If this is a skills change: I used `superpowers:writing-skills` and
-      completed adversarial pressure testing (paste results below)
-- [ ] This change was tested adversarially, not just on the happy path
+- [ ] If this changes agent behavior: I used `superpowers:testing-skills`
+      and completed the applicable baseline, variation, and pressure tests
+- [ ] If this only changes skill packaging or metadata: I used the platform's
+      skill-authoring guidance and structural validation
+- [ ] If this changes agent behavior: I tested adversarially, not just on the happy path
 - [ ] I did not modify carefully-tuned content (Red Flags table,
       rationalizations, "human partner" language) without extensive evals
       showing the change is an improvement

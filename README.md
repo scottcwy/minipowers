@@ -240,7 +240,7 @@ The Pi package loads the Superpowers skills and a small extension that injects t
 - **subagent-driven-development** - Fast iteration with two-stage review (spec compliance, then code quality)
 
 **Meta**
-- **writing-skills** - Create new skills following best practices (includes testing methodology)
+- **testing-skills** - Behavior-driven evaluation for skills and workflow instructions
 - **using-superpowers** - Introduction to the skills system
 
 ## Philosophy
@@ -259,12 +259,12 @@ The general contribution process for Superpowers is below. Keep in mind that we 
 1. Fork the repository
 2. Switch to the 'dev' branch
 3. Create a branch for your work
-4. Follow the `writing-skills` skill for creating and testing new and modified skills
+4. Follow the `testing-skills` skill for behavior-changing skill updates; use your platform's authoring guidance for packaging and metadata
 5. Submit a PR, being sure to fill in the pull request template.
 
 Skill-behavior tests use the drill eval harness from [superpowers-evals](https://github.com/prime-radiant-inc/superpowers-evals/), cloned into `evals/` — see `evals/README.md` for setup. Plugin-infrastructure tests live at `tests/` and run via the relevant `run-*.sh` or `npm test`.
 
-See `skills/writing-skills/SKILL.md` for the complete guide.
+See `skills/testing-skills/SKILL.md` for the complete behavior-testing guide.
 
 ## Updating
 

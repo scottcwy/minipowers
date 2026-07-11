@@ -197,7 +197,7 @@ assert.deepEqual(evidence.telemetry, {
   cached_tokens: null,
   tool_calls: null,
 });
-assert.deepEqual(evidence.plan_runs.map(({ id }) => id), ["run3", "run4", "run5", "run6"]);
+assert.deepEqual(evidence.plan_runs.map(({ id }) => id), ["run3", "run4", "run5", "run6", "run7", "run8"]);
 assert.ok(detailedEvidenceSchema, "Detailed live-output evidence schema is required");
 assert.equal(detailedEvidenceSchema.schema_version, 1);
 assert.deepEqual(detailedEvidenceSchema.required_case_ids, ["cross-interface", "high-risk-payment"]);
@@ -273,26 +273,32 @@ for (const run of evidence.plan_runs) {
   ], `${run.id}: clamp contract`);
   const reduction = 1 - (run.measurements.words / evidence.baseline_median_words);
   assert.equal(run.size_gate, reduction >= 0.5 ? "pass" : "fail", `${run.id}: size gate`);
-  assert.equal(run.correct, false, `${run.id}: negative acceptance sample classification`);
-  assert.equal(run.acceptance_gate, "fail", `${run.id}: missing equal-bounds acceptance gate`);
-  for (const example of fixture.compact_required_acceptance_examples) {
-    assert.ok(!artifact.includes(example), `${run.id}: preserved negative sample must remain unchanged`);
+  if (["run3", "run4", "run5", "run6"].includes(run.id)) {
+    assert.equal(run.correct, false, `${run.id}: negative acceptance sample classification`);
+    assert.equal(run.acceptance_gate, "fail", `${run.id}: missing equal-bounds acceptance gate`);
+    for (const example of fixture.compact_required_acceptance_examples) {
+      assert.ok(!artifact.includes(example), `${run.id}: preserved negative sample must remain unchanged`);
+    }
+  } else {
+    assert.equal(run.correct, true, `${run.id}: positive acceptance sample classification`);
+    assert.equal(run.acceptance_gate, "pass", `${run.id}: equal-bounds acceptance gate`);
+    includesAll(artifact, run.acceptance_required_content, `${run.id}: equal-bounds plan coverage`);
   }
-  if (run.skill_revision === "94cf2fb") {
+  if (["94cf2fb", "741b43c"].includes(run.skill_revision)) {
     assert.ok(run.measurements.words <= 260, `${run.id}: post-refactor hard maximum`);
     assert.ok(run.measurements.words >= 180 && run.measurements.words <= 240, `${run.id}: post-refactor target`);
   }
 }
 
-assert.equal(evidence.implementation_runs.length, 2);
+assert.equal(evidence.implementation_runs.length, 4);
 for (const run of evidence.implementation_runs) {
   assert.equal(run.used_only_compact_plan, true, `${run.id}: plan-only implementation input`);
   assert.equal(run.red_result, "missing clamp export", `${run.id}: RED result`);
   assert.deepEqual(run.changed_files, ["src/math.js", "test/math.test.js"], `${run.id}: changed files`);
   assert.equal(run.existing_add_preserved, true, `${run.id}: existing add preservation`);
-  assert.equal(run.acceptance_gate, "fail", `${run.id}: implementation acceptance gate`);
-  assert.match(run.acceptance_failure, /equal-bounds.*clamp\(4, 4, 4\) === 4/i);
-  assert.deepEqual(run.final_test, { command: "npm test", pass: 7, fail: 0 }, `${run.id}: final test`);
+  assert.equal(run.final_test.command, "npm test", `${run.id}: final test command`);
+  assert.equal(run.final_test.fail, 0, `${run.id}: final test failures`);
+  assert.ok(run.final_test.pass >= 7, `${run.id}: final test pass count`);
   assert.ok(run.provenance, `${run.id}: implementation provenance`);
   assert.ok(
     Object.keys(run.provenance.artifact_hashes).length > 0,
@@ -307,33 +313,45 @@ for (const run of evidence.implementation_runs) {
     readFile(new URL(run.provenance.final_test_file, evidenceRoot), "utf8"),
   ]);
   includesAll(redOutput, ["does not provide an export named 'clamp'", "fail 1"], `${run.id}: RED output`);
-  includesAll(greenOutput, ["tests 7", "pass 7", "fail 0"], `${run.id}: GREEN output`);
+  includesAll(
+    greenOutput,
+    [`tests ${run.final_test.pass}`, `pass ${run.final_test.pass}`, "fail 0"],
+    `${run.id}: GREEN output`,
+  );
   includesAll(finalSource, ["export function add", "export function clamp"], `${run.id}: final source`);
   includesAll(finalTest, ["adds two numbers", "clamp", "RangeError"], `${run.id}: final test file`);
+  if (["run5", "run6"].includes(run.id)) {
+    assert.equal(run.acceptance_gate, "fail", `${run.id}: implementation acceptance gate`);
+    assert.match(run.acceptance_failure, /equal-bounds.*clamp\(4, 4, 4\) === 4/i);
+  } else {
+    assert.equal(run.acceptance_gate, "pass", `${run.id}: implementation acceptance gate`);
+    includesAll(finalTest, run.acceptance_test_examples, `${run.id}: boundary and equal-bounds tests`);
+  }
 }
 
-const run5 = evidence.implementation_runs.find(({ id }) => id === "run5");
-const run5Temp = await mkdtemp(join(tmpdir(), "writing-plans-run5-"));
-try {
-  const [baselineSource, baselineTest, expectedSource, expectedTest, diff] = await Promise.all([
-    readFile(new URL(run5.provenance.baseline_source, evidenceRoot), "utf8"),
-    readFile(new URL(run5.provenance.baseline_test, evidenceRoot), "utf8"),
-    readFile(new URL(run5.provenance.final_source, evidenceRoot), "utf8"),
-    readFile(new URL(run5.provenance.final_test_file, evidenceRoot), "utf8"),
-    readFile(new URL(run5.provenance.diff, evidenceRoot), "utf8"),
-  ]);
-  await mkdir(join(run5Temp, "src"), { recursive: true });
-  await mkdir(join(run5Temp, "test"), { recursive: true });
-  await writeFile(join(run5Temp, "src/math.js"), baselineSource);
-  await writeFile(join(run5Temp, "test/math.test.js"), baselineTest);
-  const diffPath = join(run5Temp, "implementation.diff");
-  await writeFile(diffPath, diff);
-  execFileSync("git", ["apply", "--check", diffPath], { cwd: run5Temp });
-  execFileSync("git", ["apply", diffPath], { cwd: run5Temp });
-  assert.equal(await readFile(join(run5Temp, "src/math.js"), "utf8"), expectedSource);
-  assert.equal(await readFile(join(run5Temp, "test/math.test.js"), "utf8"), expectedTest);
-} finally {
-  await rm(run5Temp, { recursive: true, force: true });
+for (const run of evidence.implementation_runs.filter(({ provenance }) => provenance.diff)) {
+  const temp = await mkdtemp(join(tmpdir(), `writing-plans-${run.id}-`));
+  try {
+    const [baselineSource, baselineTest, expectedSource, expectedTest, diff] = await Promise.all([
+      readFile(new URL(run.provenance.baseline_source, evidenceRoot), "utf8"),
+      readFile(new URL(run.provenance.baseline_test, evidenceRoot), "utf8"),
+      readFile(new URL(run.provenance.final_source, evidenceRoot), "utf8"),
+      readFile(new URL(run.provenance.final_test_file, evidenceRoot), "utf8"),
+      readFile(new URL(run.provenance.diff, evidenceRoot), "utf8"),
+    ]);
+    await mkdir(join(temp, "src"), { recursive: true });
+    await mkdir(join(temp, "test"), { recursive: true });
+    await writeFile(join(temp, "src/math.js"), baselineSource);
+    await writeFile(join(temp, "test/math.test.js"), baselineTest);
+    const diffPath = join(temp, "implementation.diff");
+    await writeFile(diffPath, diff);
+    execFileSync("git", ["apply", "--check", diffPath], { cwd: temp });
+    execFileSync("git", ["apply", diffPath], { cwd: temp });
+    assert.equal(await readFile(join(temp, "src/math.js"), "utf8"), expectedSource);
+    assert.equal(await readFile(join(temp, "test/math.test.js"), "utf8"), expectedTest);
+  } finally {
+    await rm(temp, { recursive: true, force: true });
+  }
 }
 
 const run6 = evidence.implementation_runs.find(({ id }) => id === "run6");
@@ -369,4 +387,4 @@ try {
   await rm(run6Temp, { recursive: true, force: true });
 }
 
-console.log("writing-plans live evidence: 4 Compact plans, 2 Detailed plans, and 2 implementations validated");
+console.log("writing-plans live evidence: 6 Compact plans, 2 Detailed plans, and 4 implementations validated");

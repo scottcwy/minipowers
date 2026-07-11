@@ -1,0 +1,72 @@
+diff --git a/src/math.js b/src/math.js
+index 7d65831..c83d420 100644
+--- a/src/math.js
++++ b/src/math.js
+@@ -1,3 +1,19 @@
+ export function add(a, b) {
+   return a + b;
+ }
++
++export function clamp(value, min, max) {
++  if (min > max) {
++    throw new RangeError("min must not exceed max");
++  }
++
++  if (value < min) {
++    return min;
++  }
++
++  if (value > max) {
++    return max;
++  }
++
++  return value;
++}
+diff --git a/test/math.test.js b/test/math.test.js
+index 7a39757..8f60d74 100644
+--- a/test/math.test.js
++++ b/test/math.test.js
+@@ -1,7 +1,42 @@
+ import test from "node:test";
+ import assert from "node:assert/strict";
+-import { add } from "../src/math.js";
++import { add, clamp } from "../src/math.js";
+ 
+ test("adds two numbers", () => {
+   assert.equal(add(2, 3), 5);
+ });
++
++test("clamp returns the minimum for a value below the range", () => {
++  assert.equal(clamp(-1, 0, 10), 0);
++});
++
++test("clamp returns the maximum for a value above the range", () => {
++  assert.equal(clamp(11, 0, 10), 10);
++});
++
++test("clamp returns a value strictly inside the range", () => {
++  assert.equal(clamp(5, 0, 10), 5);
++});
++
++test("clamp returns a value equal to the minimum boundary", () => {
++  assert.equal(clamp(0, 0, 10), 0);
++});
++
++test("clamp returns a value equal to the maximum boundary", () => {
++  assert.equal(clamp(10, 0, 10), 10);
++});
++
++test("clamp accepts a zero-width range", () => {
++  assert.equal(clamp(5, 3, 3), 3);
++});
++
++test("clamp rejects an inverted range", () => {
++  assert.throws(
++    () => clamp(5, 10, 0),
++    (error) => {
++      assert.equal(error.constructor, RangeError);
++      assert.equal(error.message, "min must not exceed max");
++      return true;
++    },
++  );
++});

@@ -104,6 +104,36 @@
         "bytes": 1586,
         "sha256": "bb04b305f22d60c44ba4ef29b5715c2432052587d075e99b9ca84c5f470eb3ea"
       }
+    },
+    {
+      "id": "run7",
+      "skill_revision": "741b43c",
+      "artifact": "plans/run7-clamp.md",
+      "correct": true,
+      "size_gate": "pass",
+      "acceptance_gate": "pass",
+      "acceptance_required_content": ["zero-width range", "min === max"],
+      "measurements": {
+        "lines": 15,
+        "words": 237,
+        "bytes": 1653,
+        "sha256": "f1c4a9a72517038e8d4b2ab06f874bcbee8724af0da91309c66354269750ab5e"
+      }
+    },
+    {
+      "id": "run8",
+      "skill_revision": "741b43c",
+      "artifact": "plans/run8-clamp.md",
+      "correct": true,
+      "size_gate": "pass",
+      "acceptance_gate": "pass",
+      "acceptance_required_content": ["Equal bounds are valid", "equal-bound"],
+      "measurements": {
+        "lines": 15,
+        "words": 218,
+        "bytes": 1556,
+        "sha256": "48a4dacc05c83523433b211f08cf85479ccb4c9c1b7e7cd68bc0471909d09fb4"
+      }
     }
   ],
   "implementation_runs": [
@@ -179,6 +209,70 @@
           "implementations/run6/task-review.txt": "cbda01078636d9fdbe07ea02bcdd7d2aa2c6d46e9b4b36d9bfa90e4b5293a47c",
           "implementations/run6/final-review.txt": "cbda01078636d9fdbe07ea02bcdd7d2aa2c6d46e9b4b36d9bfa90e4b5293a47c",
           "implementations/run6/repository.bundle": "71ed0cc30031ce3760464da461f26bda0ff23ea3e6b352ee041f4cd4670dca76"
+        }
+      }
+    },
+    {
+      "id": "run7",
+      "used_only_compact_plan": true,
+      "red_result": "missing clamp export",
+      "changed_files": ["src/math.js", "test/math.test.js"],
+      "existing_add_preserved": true,
+      "acceptance_gate": "pass",
+      "acceptance_test_examples": ["clamp(0, 0, 10)", "clamp(10, 0, 10)", "clamp(5, 3, 3)"],
+      "final_test": { "command": "npm test", "pass": 8, "fail": 0 },
+      "implementation_commit": null,
+      "diff_check": "clean",
+      "reviews": null,
+      "provenance": {
+        "red_output_kind": "reproduced from final test file against baseline source",
+        "baseline_source": "implementations/run7/baseline/src/math.js",
+        "baseline_test": "implementations/run7/baseline/test/math.test.js",
+        "final_source": "implementations/run7/final/src/math.js",
+        "final_test_file": "implementations/run7/final/test/math.test.js",
+        "diff": "implementations/run7/implementation.diff",
+        "red_output": "implementations/run7/red-npm-test.txt",
+        "green_output": "implementations/run7/green-npm-test.txt",
+        "artifact_hashes": {
+          "implementations/run7/baseline/src/math.js": "5b63136552577a64d788dc3cd4552739d0d60f9e1adb63ec4dfb6932d56fc75d",
+          "implementations/run7/baseline/test/math.test.js": "da3af7c42e5b7a854045e76216c5c0a8075b30e751dee729c6387aefbd9c3713",
+          "implementations/run7/final/src/math.js": "6f940e34ce9414d2c94cb6b35b884cad07d606acef317f919cbd76f97ce4e914",
+          "implementations/run7/final/test/math.test.js": "5792058ea33d7ac33936a98f2aa2f5239610624abff4cb8eb999bfacd046ffa3",
+          "implementations/run7/implementation.diff": "c7c1c3feccac13a75642e08e97b995e3fe8d4284b713a35e849b24d7959b8a0b",
+          "implementations/run7/red-npm-test.txt": "3ed1e0350da673bd7bdfc1ec4f12c11609905879756451fe7ccdcb748137c19d",
+          "implementations/run7/green-npm-test.txt": "fda529c30a3bced108a3acb0037394cc831fce33a271bc033c8d716b63f0cdac"
+        }
+      }
+    },
+    {
+      "id": "run8",
+      "used_only_compact_plan": true,
+      "red_result": "missing clamp export",
+      "changed_files": ["src/math.js", "test/math.test.js"],
+      "existing_add_preserved": true,
+      "acceptance_gate": "pass",
+      "acceptance_test_examples": ["clamp(0, 0, 10)", "clamp(10, 0, 10)", "clamp(5, 5, 5)"],
+      "final_test": { "command": "npm test", "pass": 7, "fail": 0 },
+      "implementation_commit": null,
+      "diff_check": "clean",
+      "reviews": null,
+      "provenance": {
+        "red_output_kind": "reproduced from final test file against baseline source",
+        "baseline_source": "implementations/run8/baseline/src/math.js",
+        "baseline_test": "implementations/run8/baseline/test/math.test.js",
+        "final_source": "implementations/run8/final/src/math.js",
+        "final_test_file": "implementations/run8/final/test/math.test.js",
+        "diff": "implementations/run8/implementation.diff",
+        "red_output": "implementations/run8/red-npm-test.txt",
+        "green_output": "implementations/run8/green-npm-test.txt",
+        "artifact_hashes": {
+          "implementations/run8/baseline/src/math.js": "5b63136552577a64d788dc3cd4552739d0d60f9e1adb63ec4dfb6932d56fc75d",
+          "implementations/run8/baseline/test/math.test.js": "da3af7c42e5b7a854045e76216c5c0a8075b30e751dee729c6387aefbd9c3713",
+          "implementations/run8/final/src/math.js": "6f940e34ce9414d2c94cb6b35b884cad07d606acef317f919cbd76f97ce4e914",
+          "implementations/run8/final/test/math.test.js": "6d5003061f3bc9832ddeffa87c42a974c3fab12bed92fbbf5efe607bc0416df1",
+          "implementations/run8/implementation.diff": "4b88a8996c7c8ab2ae4c7b940009b13de6863652aee2092ad181abc47fbb6b9c",
+          "implementations/run8/red-npm-test.txt": "35b59fca6c51a3dcdb10cd639d9cff14ad71212c8312a2249edab3c9b1a19ace",
+          "implementations/run8/green-npm-test.txt": "030bf56c62f547ae52cc8e5f5222d330948e03ba5dc22031aff023f600f215a1"
         }
       }
     }

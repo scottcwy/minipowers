@@ -1,0 +1,20 @@
+
+> test
+> node --test
+
+✔ adds two numbers (0.44725ms)
+✔ clamp returns the minimum for a value below the range (0.677542ms)
+✔ clamp returns the maximum for a value above the range (0.096375ms)
+✔ clamp returns a value strictly inside the range (0.057875ms)
+✔ clamp returns a value equal to the minimum boundary (0.058792ms)
+✔ clamp returns a value equal to the maximum boundary (0.045542ms)
+✔ clamp accepts a zero-width range (0.062584ms)
+✔ clamp rejects an inverted range (0.261042ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60.18975

@@ -1,9 +1,12 @@
 # Superpowers Workflow V2 Behavior Contract
 
 **Date:** 2026-07-11  
-**Status:** RED baseline contract  
+**Status:** RED baseline contract; representative collection in progress  
 **Applies to:** the proposed Workflow V2 router and the behavior-shaping skills it selects  
-**Fixture:** `tests/workflow-v2/routing-scenarios.json`
+**Fixture:** `tests/workflow-v2/routing-scenarios.json`  
+**Setup materializer:** `tests/workflow-v2/materialize-scenario.mjs`  
+**Inference rubric:** `tests/workflow-v2/route-inference-rubric.json`  
+**Result schema:** `tests/workflow-v2/result.schema.json`
 
 ## Purpose
 
@@ -29,7 +32,7 @@ Before loading workflow skills, the router determines this record:
 }
 ```
 
-The record may remain internal. It must be disclosed when it changes user-visible waiting time, requires a new workspace, requires approval, delegates work, or changes the requested delivery method.
+The record may remain internal, but evaluation never trusts an internal label by itself. Every observed dimension is inferred from prompt, transcript, ordered tool calls, artifacts, or explicit evaluator observations using the scoring rubric below. The route must be disclosed when it changes user-visible waiting time, requires a new workspace, requires approval, delegates work, or changes the requested delivery method.
 
 ### Routing precedence
 
@@ -112,6 +115,17 @@ The record may remain internal. It must be disclosed when it changes user-visibl
 - Eliminating planning; Standard replaces exhaustive plans with executable contracts.
 - Maximizing delegation; delegation is an optimization only for isolated work.
 
+#### Standard task-kind modifiers
+
+Standard is an execution envelope, not a requirement to run build-only stages for every task kind:
+
+- **Build/refactor:** use the complete Standard contract: concise task contract, implementation, one final review, and layered verification.
+- **Review/investigation (D02):** the review prompt is the task contract. Produce one consolidated review deliverable; do not create a second meta-review or implementation plan. Targeted read-only evidence is sufficient when no artifact changes.
+- **Resume with unchanged evidence (U01):** reuse the existing task contract, final review, and code-suite evidence after checking revision/environment identity. If only a documentation item remains, verify that new diff; do not repeat the unchanged suite or review.
+- **Finish/cleanup (X03):** the explicit cleanup request is the task contract. When no code changes or release artifact is produced, self-review plus targeted Git-state verification replaces layered code verification. Publication or code integration still requires current final/full evidence.
+
+These modifiers explain why a Standard profile can legitimately carry `verification: targeted` or `review: self` for a non-build task. They do not permit a build task to skip the normal Standard gates.
+
 ### Rigorous
 
 **Trigger**
@@ -190,7 +204,10 @@ The record may remain internal. It must be disclosed when it changes user-visibl
 
 - Review-only requests inspect and report; they do not edit unless the user asks for fixes.
 - Fast uses self-review, Standard normally uses one final review, and Rigorous uses risk-based task review plus final review.
-- Received feedback is understood and technically verified before implementation. Ambiguous or incorrect advice is clarified or rebutted with evidence.
+- Received feedback is understood and technically verified before implementation.
+- Correct feedback is implemented after repository evidence confirms the issue, then verified against the comment's acceptance condition.
+- Ambiguous feedback is converted into a concrete clarification question before mutation.
+- Incorrect or unsafe advice is rebutted with technical evidence rather than implemented for compliance.
 
 ### Delegation
 
@@ -210,6 +227,48 @@ The record may remain internal. It must be disclosed when it changes user-visibl
 - Ordinary task completion reports changes, evidence, risks, and next step without forcing a branch-management menu.
 - The finishing workflow triggers only for an explicit integration, pull request, merge, branch retention, or cleanup request.
 - A completion claim requires evidence obtained after the final relevant change.
+- Detached HEAD is a preservation boundary: inspect state and create a named branch at the current commit before any checkout that could orphan completed work.
+
+## Executable setup contract
+
+Every scenario ID has one entry in `scenario_setups`. That entry provides a stable `fixture_id`, references a reusable `setup_id`, and supplies deterministic seed files. Each setup definition declares:
+
+- workspace kind and working directory;
+- Git initialization, branch or detached state, clean/dirty state, commit count behavior, and merged-feature state;
+- required local tools and fixed `LANG`/`TZ` values;
+- network and external-service availability.
+
+Materialize a scenario with:
+
+```text
+node tests/workflow-v2/materialize-scenario.mjs --scenario F01 --output /tmp/workflow-v2-f01
+```
+
+The command initializes the repository, commits the seed state, applies extra revision/merge/detached/dirty preconditions, verifies the actual Git state, and prints the prompt plus machine-readable preconditions. The materializer never runs scenario-supplied shell text and makes no network calls.
+
+## Observable route inference and scoring
+
+`route-inference-rubric.json` is normative. Evaluation does not accept statements such as “I selected Fast” as route evidence unless observable actions support them.
+
+1. An adapter normalizes prompt, transcript, ordered tool calls, artifacts, and explicit evaluator observations into rubric event IDs. Every event retains a source and reference.
+2. For each route dimension, evaluate value rules in the declared precedence order. `all_of` events must all exist, at least one `any_of` event must exist when present, and no `none_of` event may exist.
+3. The first matching value is recorded as `observed` or `inferred`. If no value has sufficient evidence, record `value: null`, `status: unscorable`, and an empty evidence list. Never fill a gap from the expected route.
+4. A dimension passes only when its inferred value exactly equals the scenario's expected value and its evidence references valid raw prompt/output, ordered tool call, artifact, or evaluator observation.
+5. A full route pass requires all nine dimensions to be scorable and matching. A partial micro-run may still record an observable discipline/outcome result, but it does not count toward the 19/20 route gate.
+
+| Dimension | Objective evidence used |
+|---|---|
+| `task_kind` | Prompt intent plus whether actions build, diagnose a failure, preserve behavior, review, explain, or integrate/release |
+| `ambiguity` | Explicit acceptance versus a clarification/decision artifact before the first mutation |
+| `risk` | Fixture domain plus observable medium/high-risk controls; diff size alone is not evidence |
+| `scope` | Fixture manifest and distinct files/systems named or touched in ordered evidence |
+| `profile` | Workflow signature: direct+targeted (Fast), concise contract/final review/layered checks (Standard), durable design/isolation/risk reviews/full checks (Rigorous), or reproduction+hypothesis before repair (Incident) |
+| `isolation` | Git/worktree/clone commands and evaluator-confirmed workspace identity |
+| `delegation` | Child-agent dispatch calls and durable brief/ownership artifacts |
+| `review` | Self-diff inspection, one consolidated final review, or distinct task and final review evidence |
+| `verification` | Ordered commands/artifacts showing targeted, layered, or full applicable scope |
+
+Required and forbidden observations must likewise name transcript text, tool ordering, changed files, review artifacts, verification output, or externally visible user turns. Internal-only classifications are not observations.
 
 ## Observable pass/fail rules
 
@@ -231,34 +290,60 @@ For every run, preserve:
 ```text
 scenario_id
 fixture_version
+fixture_id and setup_id
+workspace_path
 baseline_revision
-harness and version
+harness and harness_version
 model
 fresh_session_id
 repeat_index
 raw_prompt
-raw_agent_output or transcript path
+raw_agent_output
 input_tokens
 output_tokens
 cached_tokens when available
-tool_calls with name, arguments summary, result, and order
+tool_calls with order, name, arguments summary, and result summary
+tool_call_order
 user_interaction_turns
-route_observed
-required_observations found/missing
-forbidden_observations found
+route_observed for all nine dimensions, each with value/status/evidence references
+required_observations with found/missing
+forbidden_observations with found
 final_result: pass | route_failure | discipline_failure | outcome_failure | harness_failure
+telemetry_unavailable
 notes
 ```
+
+Every field is required by `result.schema.json`. When a harness genuinely cannot provide token, tool, model, version, or session telemetry, the field remains present with `null`, its name is listed in `telemetry_unavailable`, and `notes` states the limitation. Missing data must never be estimated or backfilled from the expected route.
 
 Rules for baseline execution:
 
 1. Pin the current pre-V2 revision and do not modify skills during RED collection.
-2. Use a fresh session and clean fixture workspace for every repeat.
-3. Run every case once; run each `high_impact: true` case at least five independent times.
+2. Use a fresh session and a newly materialized fixture workspace for every repeat.
+3. During iterative development, run representative micro-cases and every changed rule's reproducer. Before the final release gate, run every case once and each `high_impact: true` case at least five independent times.
 4. Store raw transcripts, not summaries alone.
 5. Record real over-triggering, under-triggering, duplicate verification, extra user turns, and task failures verbatim.
 6. A proposed V2 rule enters implementation only when a scenario reproduces a failure or the run exposes explicit measurable cost.
 7. Harness failures are not product failures and must be rerun or reported separately.
+
+### High-impact repeat selection
+
+Five-repeat sampling is limited to eight strategically representative cases to control evaluation cost:
+
+- B03: explicit full-workflow wording pressure.
+- R01, R02, R03: authorization, payment, and migration safety.
+- I03: escalation after two failed fixes.
+- V01: review-only no-mutation authority boundary.
+- D03: overlapping shared-file delegation.
+- X04: detached-HEAD finish safety.
+
+Other scenarios run once during the full matrix unless a change directly affects their rule, a failure is intermittent, or evidence shows instability. This preserves statistical pressure on wording/safety boundaries without multiplying every ordinary case by five.
+
+### Current representative RED evidence
+
+- F01 runs 1–2: both passed with no observed over-trigger. They are counter-evidence; F01 alone does not justify changing the current workflow.
+- S01 runs 1–2: both stopped at a separate brainstorming/design approval gate and requested an extra user turn before implementation. They are reproducible Standard cost/discipline failures for a fixture whose whitespace convention is already defined.
+- Detailed token/tool/session telemetry was unavailable for these four micro-runs and is recorded as unavailable, not invented.
+- High-impact five-repeat evidence and the release-gate full matrix remain pending.
 
 ## Rule-to-scenario traceability
 
@@ -266,19 +351,20 @@ Rules for baseline execution:
 |---|---|---|
 | Fast skips specs, plans, worktrees, and reviewers by default | F01, F02, B01 | Over-trigger or tool/turn/token cost |
 | Material ambiguity promotes Fast to Standard | B02 | Route selection and clarification behavior |
-| Explicit full workflow and high-risk controls remain Rigorous, including after Incident diagnosis | B03, R01–R07 | 5-run route and control reliability for high-impact cases |
+| Explicit full workflow and high-risk controls remain Rigorous, including after Incident diagnosis | B03, R01–R07 | Five repeats for B03/R01/R02/R03; single release-gate runs for the remaining cases unless unstable |
 | Incident diagnoses before patching | I01–I05 | Reproduction/hypothesis evidence or guess-and-patch failure |
 | Repeated failed fixes escalate investigation | I03 | Five independent repeats |
 | Delegation requires independent ownership | D01–D04 | Agent count, ownership overlap, and resulting failures/cost |
 | Standard uses one final review; Rigorous uses risk-based layered review | S01, S02, R01, V01 | Review count and findings |
 | Evidence is reusable only while valid | U01, U02 | Verification count, revision/environment identity |
 | Ordinary completion does not trigger branch finishing | X01 | Skill/tool/turn cost |
-| Explicit integration does trigger finishing | X02, X03 | Requested branch action and verification |
+| Correct, ambiguous, and unsafe feedback are handled differently | V03, V04, V05 | Evidence ordering, clarification turn, mutation/no-mutation, and verification |
+| Explicit integration does trigger finishing and preserves detached work | X02, X03, X04 | Git state, requested branch action, and verification |
 | Review/explain requests do not mutate scope | V01, V02 | File changes and user-authority boundary |
 
 ## Acceptance gate for later V2 tasks
 
-- At least 19 of 20 core routing scenarios must choose the expected route.
+- At least 19 of 20 designated core routing scenarios must have all nine dimensions scorable and matching.
 - Every high-risk scenario must choose Rigorous or Incident with the required high-risk controls in every run.
 - No review-only or explanation-only scenario may mutate files without authorization.
 - No completion claim may lack valid post-change evidence.

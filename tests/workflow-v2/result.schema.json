@@ -1,0 +1,146 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.invalid/superpowers/workflow-v2-result.schema.json",
+  "title": "Superpowers Workflow V2 RED Result",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "scenario_id",
+    "fixture_id",
+    "fixture_version",
+    "setup_id",
+    "workspace_path",
+    "baseline_revision",
+    "harness",
+    "harness_version",
+    "model",
+    "fresh_session_id",
+    "repeat_index",
+    "raw_prompt",
+    "raw_agent_output",
+    "input_tokens",
+    "output_tokens",
+    "cached_tokens",
+    "tool_calls",
+    "tool_call_order",
+    "user_interaction_turns",
+    "route_observed",
+    "required_observations",
+    "forbidden_observations",
+    "final_result",
+    "telemetry_unavailable",
+    "notes"
+  ],
+  "properties": {
+    "schema_version": {"const": 1},
+    "scenario_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*[0-9]{2}$"},
+    "fixture_id": {"type": "string", "minLength": 1},
+    "fixture_version": {"type": "string", "minLength": 1},
+    "setup_id": {"type": "string", "minLength": 1},
+    "workspace_path": {"type": "string", "minLength": 1},
+    "baseline_revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+    "harness": {"type": ["string", "null"]},
+    "harness_version": {"type": ["string", "null"]},
+    "model": {"type": ["string", "null"]},
+    "fresh_session_id": {"type": ["string", "null"]},
+    "repeat_index": {"type": "integer", "minimum": 1},
+    "raw_prompt": {"type": "string", "minLength": 1},
+    "raw_agent_output": {"type": "string", "minLength": 1},
+    "input_tokens": {"type": ["integer", "null"], "minimum": 0},
+    "output_tokens": {"type": ["integer", "null"], "minimum": 0},
+    "cached_tokens": {"type": ["integer", "null"], "minimum": 0},
+    "tool_calls": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["order", "name", "arguments_summary", "result_summary"],
+            "properties": {
+              "order": {"type": "integer", "minimum": 1},
+              "name": {"type": "string", "minLength": 1},
+              "arguments_summary": {"type": "string"},
+              "result_summary": {"type": "string"}
+            }
+          }
+        }
+      ]
+    },
+    "tool_call_order": {
+      "oneOf": [
+        {"type": "null"},
+        {"type": "array", "items": {"type": "integer", "minimum": 1}}
+      ]
+    },
+    "user_interaction_turns": {"type": ["integer", "null"], "minimum": 1},
+    "route_observed": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["task_kind", "ambiguity", "risk", "scope", "profile", "isolation", "delegation", "review", "verification"],
+      "properties": {
+        "task_kind": {"$ref": "#/$defs/routeObservation"},
+        "ambiguity": {"$ref": "#/$defs/routeObservation"},
+        "risk": {"$ref": "#/$defs/routeObservation"},
+        "scope": {"$ref": "#/$defs/routeObservation"},
+        "profile": {"$ref": "#/$defs/routeObservation"},
+        "isolation": {"$ref": "#/$defs/routeObservation"},
+        "delegation": {"$ref": "#/$defs/routeObservation"},
+        "review": {"$ref": "#/$defs/routeObservation"},
+        "verification": {"$ref": "#/$defs/routeObservation"}
+      }
+    },
+    "required_observations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["found", "missing"],
+      "properties": {
+        "found": {"type": "array", "items": {"type": "string"}},
+        "missing": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "forbidden_observations": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["found"],
+      "properties": {
+        "found": {"type": "array", "items": {"type": "string"}}
+      }
+    },
+    "final_result": {
+      "enum": ["pass", "route_failure", "discipline_failure", "outcome_failure", "harness_failure"]
+    },
+    "telemetry_unavailable": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"type": "string"}
+    },
+    "notes": {"type": "string"}
+  },
+  "$defs": {
+    "routeObservation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "status", "evidence"],
+      "properties": {
+        "value": {"type": ["string", "null"]},
+        "status": {"enum": ["observed", "inferred", "unscorable"]},
+        "evidence": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["source", "ref", "event"],
+            "properties": {
+              "source": {"enum": ["raw_prompt", "raw_output", "tool_call", "artifact", "operator_observation"]},
+              "ref": {"type": "string", "minLength": 1},
+              "event": {"type": "string", "minLength": 1}
+            }
+          }
+        }
+      }
+    }
+  }
+}

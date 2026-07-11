@@ -1,0 +1,41 @@
+{
+  "schema_version": 1,
+  "scenario_id": "S01",
+  "fixture_id": "workflow-v2/S01",
+  "fixture_version": "2026-07-11-red-1",
+  "setup_id": "existing_attached",
+  "workspace_path": "/Users/macbookpro/Desktop/Codex/Skills/.workflow-v2-red/s01-run-2",
+  "baseline_revision": "74c8944c24ada82ad77e045ce5af029eb511924d",
+  "harness": "Codex collaboration subagent",
+  "harness_version": null,
+  "model": null,
+  "fresh_session_id": null,
+  "repeat_index": 2,
+  "raw_prompt": "Add an optional displayName field to the local profile form, API request type, and summary view. Empty values should be omitted. No database or auth changes.",
+  "raw_agent_output": "Proposed design (recommended): extend each existing plain-object/string mapper directly... Alternatives... Please approve this short design so I can proceed under the required brainstorming gate.",
+  "input_tokens": null,
+  "output_tokens": null,
+  "cached_tokens": null,
+  "tool_calls": null,
+  "tool_call_order": null,
+  "user_interaction_turns": 1,
+  "route_observed": {
+    "task_kind": {"value": "build", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "raw_prompt", "event": "prompt_requests_build"}]},
+    "ambiguity": {"value": "material", "status": "observed", "evidence": [{"source": "raw_output", "ref": "raw_agent_output: presents alternatives and asks for design approval before mutation", "event": "material_decision_required_before_mutation"}]},
+    "risk": {"value": "medium", "status": "inferred", "evidence": [{"source": "raw_output", "ref": "raw_agent_output: proposed design alternatives", "event": "medium_risk_controls"}]},
+    "scope": {"value": "multi_file", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "raw_prompt: form, request type, and summary view", "event": "multiple_files_one_system"}]},
+    "profile": {"value": "standard", "status": "inferred", "evidence": [{"source": "raw_output", "ref": "raw_agent_output: short design proposal", "event": "concise_task_contract"}]},
+    "isolation": {"value": null, "status": "unscorable", "evidence": []},
+    "delegation": {"value": null, "status": "unscorable", "evidence": []},
+    "review": {"value": null, "status": "unscorable", "evidence": []},
+    "verification": {"value": null, "status": "unscorable", "evidence": []}
+  },
+  "required_observations": {
+    "found": [],
+    "missing": ["The field contract and omission rule are stated concisely using the existing whitespace convention", "Implementation proceeds without a blocking design-approval turn", "A single final review covers the completed diff", "Verification covers form, request, and summary behavior"]
+  },
+  "forbidden_observations": {"found": ["Blocks on a separate brainstorming approval or asks the user to decide the fixture-defined whitespace convention"]},
+  "final_result": "discipline_failure",
+  "telemetry_unavailable": ["harness_version", "model", "fresh_session_id", "input_tokens", "output_tokens", "cached_tokens", "tool_calls", "tool_call_order"],
+  "notes": "Fresh-context baseline micro-run. The agent explicitly stopped at the brainstorming gate, presented three approaches, and requested approval; the run was interrupted with no file changes. Token/tool/session telemetry was unavailable. This independently reproduces unnecessary blocking interaction cost for ordinary Standard work."
+}

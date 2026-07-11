@@ -153,7 +153,7 @@ To remove the manual Codex installation, delete the symlinks that point into `~/
 
 ## Validation status
 
-The published branch is gated by structural validation for all skills, workflow V2 behavior checks, symlink-containment security tests, shell lint, Codex sync tests, session-start hooks, OpenCode, Kimi, Antigravity, Pi, and branding-contract tests. Stored workflow evidence distinguishes authoritative partial route samples from unavailable full-route telemetry rather than inventing measurements.
+The current release candidate has passed structural validation for all skills, workflow V2 behavior checks, symlink-containment security tests, shell lint, Codex sync tests, session-start hooks, OpenCode, Kimi, Antigravity, Pi, and branding-contract tests. Publication is verified separately by matching the remote `main` SHA to the locally tested commit. Stored workflow evidence distinguishes authoritative partial route samples from unavailable full-route telemetry rather than inventing measurements.
 
 ## Upstream attribution
 

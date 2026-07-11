@@ -32,12 +32,24 @@ const manifests = [
 for (const path of manifests) {
   const manifest = JSON.parse(await read(path));
   assert.equal(manifest.name, "minipowers", `${path}: plugin name`);
+  if (manifest.homepage) assert.equal(manifest.homepage, "https://github.com/scottcwy/minipowers", `${path}: homepage`);
+  if (manifest.repository) assert.equal(manifest.repository, "https://github.com/scottcwy/minipowers", `${path}: repository`);
 }
+
+const gemini = JSON.parse(await read("gemini-extension.json"));
+assert.equal(gemini.name, "minipowers", "gemini extension name");
+
+const claudeMarketplace = JSON.parse(await read(".claude-plugin/marketplace.json"));
+assert.equal(claudeMarketplace.name, "minipowers-dev", "Claude development marketplace name");
+assert.equal(claudeMarketplace.plugins[0].name, "minipowers", "Claude marketplace plugin name");
 
 const pkg = JSON.parse(await read("package.json"));
 assert.equal(pkg.name, "minipowers");
 assert.equal(pkg.main, ".opencode/plugins/minipowers.js");
 assert.deepEqual(pkg.pi.extensions, ["./.pi/extensions/minipowers.ts"]);
+
+const codex = JSON.parse(await read(".codex-plugin/plugin.json"));
+assert.equal(codex.interface.composerIcon, "./assets/minipowers-small.svg");
 
 const required = {
   "README.md": [
@@ -68,9 +80,17 @@ for (const path of [
   "skills/using-superpowers",
   ".opencode/plugins/superpowers.js",
   ".pi/extensions/superpowers.ts",
+  "assets/superpowers-small.svg",
 ]) {
   assert.equal(await exists(path), false, `${path}: legacy runtime path must be absent`);
 }
+assert.equal(await exists("assets/minipowers-small.svg"), true, "Minipowers composer asset must exist");
+
+const readme = await read("README.md");
+const preAttributionReadme = readme.split("## Upstream attribution")[0];
+assert.doesNotMatch(preAttributionReadme, /https:\/\/github\.com\/obra\/superpowers(?:\.git)?/i, "README public instructions must not use upstream URL");
+assert.doesNotMatch(preAttributionReadme, /superpowers:/i, "README public instructions must not use upstream namespace");
+assert.doesNotMatch(preAttributionReadme, /using-superpowers/i, "README public instructions must not use upstream bootstrap name");
 
 const activeIdentityFiles = [
   ...(await skillFiles()),

@@ -22,22 +22,17 @@ Verify by asking: "Tell me about your minipowers"
 OpenCode uses its own plugin install. If you also use Claude Code, Codex, or
 another harness, install Minipowers separately for each one.
 
-## Migrating from the old symlink-based install
+## Migrating from a manual checkout
 
-If you previously installed minipowers using `git clone` and symlinks, remove the old setup:
+Inspect old paths before changing them:
 
 ```bash
-# Remove old symlinks
-rm -f ~/.config/opencode/plugins/minipowers.js
-rm -rf ~/.config/opencode/skills/minipowers
-
-# Optionally remove the cloned repo
-rm -rf ~/.config/opencode/minipowers
-
-# Remove skills.paths from opencode.json if you added one for minipowers
+ls -ld ~/.config/opencode/plugins/minipowers.js ~/.config/opencode/skills/minipowers ~/.config/opencode/minipowers 2>/dev/null
 ```
 
-Then follow the installation steps above.
+Remove a path with `unlink` only when `ls -ld` identifies it as a symlink you created for Minipowers. Do not recursively delete directories from an installation guide. Archive or remove a previous clone manually only after checking its contents and Git remote.
+
+Remove any obsolete Minipowers `skills.paths` entry from `opencode.json`, then follow the installation steps above.
 
 ## Usage
 

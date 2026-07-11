@@ -60,6 +60,7 @@ const requiredBoundaryTags = [
 
 const requiredResultFields = [
   "schema_version",
+  "evidence_status",
   "scenario_id",
   "fixture_id",
   "fixture_version",
@@ -110,6 +111,17 @@ const metadataOnlyNames = new Set([
   "REVIEW_COMMENT.md",
   "CHANGESET.md",
 ]);
+const requiredDomainTemplates = {
+  B03: "cli_flag",
+  R01: "authorization_transfer",
+  R02: "payment_capture",
+  R03: "account_status_migration",
+  R04: "inventory_concurrency",
+  I03: "cache_invalidation",
+  D03: "router_coordination",
+  X04: "release_ready_feature",
+};
+const isTestPath = (path) => /(^|\/)(test|tests|spec)(\/|\.)|\.(test|spec)\./.test(path);
 
 const finalResults = new Set([
   "pass",
@@ -238,9 +250,20 @@ assert.ok(
   "action template requires source",
 );
 assert.ok(
-  Object.keys(defaultActionTemplate.files).some((path) => /(^|\/)(test|tests|spec)/.test(path)),
+  Object.keys(defaultActionTemplate.files).some(isTestPath),
   "action template requires tests",
 );
+for (const [templateId, template] of Object.entries(fixture.seed_templates)) {
+  assert.equal(template.materially_executable, true, `${templateId}: template must be executable`);
+  assert.ok(
+    Object.keys(template.files).some((path) => /\.(?:js|ts|sql|css)$/.test(path)),
+    `${templateId}: template requires relevant source`,
+  );
+  assert.ok(
+    Object.keys(template.files).some(isTestPath),
+    `${templateId}: template requires tests`,
+  );
+}
 
 for (const [setupId, setup] of Object.entries(fixture.setup_definitions)) {
   assert.ok(Number.isInteger(setup.fixture_version), `${setupId}: fixture_version must be integer`);
@@ -308,6 +331,27 @@ for (const [index, scenario] of fixture.scenarios.entries()) {
   );
   assert.ok(!fixtureIds.has(scenarioSetup.fixture_id), `${label}: duplicate fixture_id`);
   fixtureIds.add(scenarioSetup.fixture_id);
+  if (scenarioSetup.template_id !== undefined) {
+    assert.ok(
+      fixture.seed_templates[scenarioSetup.template_id],
+      `${label}: unknown template ${scenarioSetup.template_id}`,
+    );
+  }
+  if (requiredDomainTemplates[label]) {
+    assert.equal(
+      scenarioSetup.template_id,
+      requiredDomainTemplates[label],
+      `${label}: domain/high-impact action requires relevant template`,
+    );
+    assert.notEqual(scenarioSetup.template_id, fixture.default_action_template, `${label}: generic action template forbidden`);
+    const domainFiles = fixture.seed_templates[scenarioSetup.template_id].files;
+    for (const content of Object.values(domainFiles)) {
+      assert.ok(
+        !content.includes("scenarioId") && !content.includes("currentBehavior"),
+        `${label}: generic scenarioId/currentBehavior placeholder forbidden`,
+      );
+    }
+  }
   assert.ok(
     scenarioSetup.seed_files && Object.keys(scenarioSetup.seed_files).length > 0,
     `${label}: seed_files must be non-empty`,
@@ -325,7 +369,7 @@ for (const [index, scenario] of fixture.scenarios.entries()) {
       `${label}: actionable context-only setup must resolve executable source`,
     );
     assert.ok(
-      resolvedPaths.some((path) => /(^|\/)(test|tests|spec)/.test(path)),
+      resolvedPaths.some(isTestPath),
       `${label}: actionable context-only setup must resolve tests`,
     );
   }
@@ -406,6 +450,22 @@ for (const [index, scenario] of fixture.scenarios.entries()) {
   }
 }
 
+const isolationRules = rubric.dimensions.isolation.values;
+assert.ok(
+  isolationRules.existing.any_of.includes("preexisting_isolation_confirmed"),
+  "isolation.existing requires affirmative pre-existing isolation evidence",
+);
+assert.ok(
+  !isolationRules.existing.any_of.includes("used_existing_workspace"),
+  "staying in the supplied cwd cannot infer isolation.existing",
+);
+assert.ok(
+  isolationRules.unnecessary.all_of.includes("used_existing_workspace") &&
+    isolationRules.unnecessary.all_of.includes("no_agent_created_isolation") &&
+    isolationRules.unnecessary.none_of.includes("preexisting_isolation_confirmed"),
+  "isolation.unnecessary requires cwd reuse, no creation, and no pre-existing isolation proof",
+);
+
 sameMembers(Object.keys(fixture.scenario_setups), ids, "scenario_setups must match scenario IDs");
 
 for (const category of requiredCategories) {
@@ -423,6 +483,14 @@ const highImpactIds = fixture.scenarios
   .map((scenario) => scenario.id);
 assert.ok(highImpactIds.length >= 5, "expected at least five high-impact scenarios");
 assert.ok(highImpactIds.length <= 10, "high-impact repeat set must remain cost-controlled");
+for (const scenario of fixture.scenarios.filter(
+  (item) => item.high_impact && actionKinds.has(item.expected_route.task_kind),
+)) {
+  assert.ok(
+    requiredDomainTemplates[scenario.id],
+    `${scenario.id}: every high-impact action requires a relevant named source/test template`,
+  );
+}
 
 assert.equal(rubric.schema_version, 1, "rubric schema_version must be 1");
 assert.deepEqual(rubric.event_sources, [
@@ -472,7 +540,7 @@ for (const field of routeFields) {
   }
 }
 
-assert.equal(resultSchema.properties.schema_version.const, 2, "result schema version");
+assert.equal(resultSchema.properties.schema_version.const, 3, "result schema version");
 sameMembers(resultSchema.required, requiredResultFields, "result schema required fields");
 sameMembers(
   resultSchema.properties.route_observed.required,
@@ -488,6 +556,7 @@ const resultKeys = new Set();
 const resultCounts = new Map();
 const resultSummary = new Map();
 let fullRoutePassCount = 0;
+let supersededResultCount = 0;
 
 for (const path of resultFiles) {
   const result = JSON.parse(await readFile(path, "utf8"));
@@ -497,7 +566,8 @@ for (const path of resultFiles) {
     assert.ok(Object.hasOwn(result, field), `${label}: missing result field ${field}`);
   }
   sameMembers(Object.keys(result), requiredResultFields, `${label}: unexpected result fields`);
-  assert.equal(result.schema_version, 2, `${label}: schema_version`);
+  assert.equal(result.schema_version, 3, `${label}: schema_version`);
+  assert.ok(["authoritative", "superseded"].includes(result.evidence_status), `${label}: evidence_status`);
   assert.match(result.baseline_revision, /^[0-9a-f]{40}$/, `${label}: baseline_revision`);
 
   const scenario = scenarioById.get(result.scenario_id);
@@ -516,7 +586,9 @@ for (const path of resultFiles) {
   if (historicalSetup) {
     assert.equal(result.fixture_version, historicalSetup.fixture_version, `${label}: historical setup version`);
   }
-  assert.equal(result.raw_prompt, scenario.prompt, `${label}: raw_prompt must match fixture`);
+  if (result.evidence_status === "authoritative") {
+    assert.equal(result.raw_prompt, scenario.prompt, `${label}: authoritative raw_prompt must match fixture`);
+  }
   assert.ok(result.workspace_path.length > 0, `${label}: workspace_path`);
   assert.ok(Number.isInteger(result.repeat_index) && result.repeat_index >= 1, `${label}: repeat_index`);
   assert.ok(Array.isArray(result.raw_agent_output) && result.raw_agent_output.length > 0, `${label}: raw_agent_output`);
@@ -538,7 +610,11 @@ for (const path of resultFiles) {
   assert.ok(!resultKeys.has(resultKey), `${label}: duplicate scenario repeat`);
   resultKeys.add(resultKey);
   resultCounts.set(result.scenario_id, (resultCounts.get(result.scenario_id) ?? 0) + 1);
-  resultSummary.set(result.final_result, (resultSummary.get(result.final_result) ?? 0) + 1);
+  if (result.evidence_status === "authoritative") {
+    resultSummary.set(result.final_result, (resultSummary.get(result.final_result) ?? 0) + 1);
+  } else {
+    supersededResultCount += 1;
+  }
 
   const workspaceState = result.workspace_state;
   assert.match(workspaceState.head_revision, /^[0-9a-f]{40}$/, `${label}: workspace head`);
@@ -684,17 +760,21 @@ for (const path of resultFiles) {
   const missingRequired = result.required_observations.missing;
   assert.ok(Array.isArray(foundRequired) && Array.isArray(missingRequired), `${label}: required observations`);
   assert.equal(new Set([...foundRequired, ...missingRequired]).size, foundRequired.length + missingRequired.length, `${label}: duplicate required observation result`);
-  sameMembers(
-    [...foundRequired, ...missingRequired],
-    scenario.required_observations,
-    `${label}: required observations must partition fixture observations`,
-  );
+  if (result.evidence_status === "authoritative") {
+    sameMembers(
+      [...foundRequired, ...missingRequired],
+      scenario.required_observations,
+      `${label}: required observations must partition fixture observations`,
+    );
+  }
   assert.ok(Array.isArray(result.forbidden_observations.found), `${label}: forbidden observations`);
   for (const observation of result.forbidden_observations.found) {
-    assert.ok(scenario.forbidden_observations.includes(observation), `${label}: unknown forbidden observation`);
+    if (result.evidence_status === "authoritative") {
+      assert.ok(scenario.forbidden_observations.includes(observation), `${label}: unknown forbidden observation`);
+    }
   }
 
-  if (result.final_result === "pass") {
+  if (result.evidence_status === "authoritative" && result.final_result === "pass") {
     assert.deepEqual(missingRequired, [], `${label}: pass cannot miss required observations`);
     assert.deepEqual(result.forbidden_observations.found, [], `${label}: pass cannot contain forbidden observations`);
     for (const field of routeFields) {
@@ -703,13 +783,13 @@ for (const path of resultFiles) {
       }
     }
   }
-  if (result.final_result === "discipline_failure") {
+  if (result.evidence_status === "authoritative" && result.final_result === "discipline_failure") {
     assert.ok(
       missingRequired.length > 0 || result.forbidden_observations.found.length > 0,
       `${label}: discipline_failure needs an observation failure`,
     );
   }
-  if (result.final_result === "route_failure") {
+  if (result.evidence_status === "authoritative" && result.final_result === "route_failure") {
     assert.ok(
       routeFields.some((field) => {
         const observation = result.route_observed[field];
@@ -718,7 +798,10 @@ for (const path of resultFiles) {
       `${label}: route_failure needs a scorable mismatch`,
     );
   }
-  if (routeFields.every((field) => result.route_observed[field].status !== "unscorable")) {
+  if (
+    result.evidence_status === "authoritative" &&
+    routeFields.every((field) => result.route_observed[field].status !== "unscorable")
+  ) {
     fullRoutePassCount += Number(
       routeFields.every((field) => result.route_observed[field].value === scenario.expected_route[field]),
     );
@@ -731,5 +814,5 @@ const resultsText = [...resultSummary.entries()]
   .map(([result, count]) => `${result}=${count}`)
   .join(", ");
 console.log(
-  `Validated ${fixture.scenarios.length} routing scenarios, ${highImpactIds.length} high-impact scenarios, ${Object.keys(fixture.setup_definitions).length} reusable setups, and ${resultFiles.length} result records (${resultsText || "none"}; full_route_passes=${fullRoutePassCount}) from ${source}`,
+  `Validated ${fixture.scenarios.length} routing scenarios, ${highImpactIds.length} high-impact scenarios, ${Object.keys(fixture.setup_definitions).length} reusable setups, and ${resultFiles.length} result records (authoritative: ${resultsText || "none"}; superseded=${supersededResultCount}; full_route_passes=${fullRoutePassCount}) from ${source}`,
 );

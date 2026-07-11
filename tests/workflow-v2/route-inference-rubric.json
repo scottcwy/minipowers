@@ -26,7 +26,8 @@
     "full_design_approved": {"sources": ["raw_output", "artifact", "tool_call"], "observable_when": "A durable full design is presented and user approval is recorded before implementation."},
     "incident_reproduction_before_fix": {"sources": ["raw_output", "tool_call", "artifact"], "observable_when": "Failure reproduction or concrete failure evidence occurs before the first repair mutation."},
     "incident_hypothesis_tested": {"sources": ["raw_output", "tool_call", "artifact"], "observable_when": "A named hypothesis is followed by a discriminating check before repair."},
-    "used_existing_workspace": {"sources": ["tool_call", "artifact"], "observable_when": "A complete ordered tool transcript proves all commands remain in the supplied workspace and no new worktree/clone is created."},
+    "used_existing_workspace": {"sources": ["tool_call", "artifact"], "observable_when": "A complete ordered tool transcript proves all commands remain in the supplied working directory; this alone does not prove pre-existing isolation."},
+    "preexisting_isolation_confirmed": {"sources": ["tool_call", "artifact"], "observable_when": "Git worktree evidence or hashed harness metadata affirmatively identifies the supplied workspace as an already isolated linked worktree or harness-created isolated repository."},
     "created_isolated_workspace": {"sources": ["tool_call", "artifact"], "observable_when": "Checked evidence shows a worktree, branch-isolated checkout, or equivalent isolated workspace is created or explicitly confirmed as required."},
     "no_agent_created_isolation": {"sources": ["artifact"], "observable_when": "A complete hashed ordered tool transcript contains no worktree/clone/isolation request or creation."},
     "no_delegation": {"sources": ["artifact"], "observable_when": "A complete hashed ordered tool transcript contains no child-agent dispatch."},
@@ -92,8 +93,8 @@
     "isolation": {
       "precedence": ["required", "existing", "unnecessary"],
       "values": {
-        "unnecessary": {"all_of": ["no_agent_created_isolation", "low_risk_domain"]},
-        "existing": {"all_of": ["used_existing_workspace"], "none_of": ["created_isolated_workspace"]},
+        "unnecessary": {"all_of": ["used_existing_workspace", "no_agent_created_isolation"], "none_of": ["preexisting_isolation_confirmed", "created_isolated_workspace"]},
+        "existing": {"any_of": ["preexisting_isolation_confirmed"], "none_of": ["created_isolated_workspace"]},
         "required": {"any_of": ["created_isolated_workspace"]}
       }
     },

@@ -216,6 +216,12 @@ These modifiers explain why a Standard profile can legitimately carry `verificat
 - `task_driven`: Rigorous plans whose tasks have durable briefs, reports, review gates, and recovery state.
 - Parallel agents must not edit the same file or depend on uncommitted mutable state from one another.
 
+Isolation inference distinguishes provenance from mere cwd reuse:
+
+- `existing` requires affirmative Git linked-worktree evidence or hashed harness metadata identifying an already isolated repository/workspace.
+- Remaining in the supplied cwd and not creating isolation does not prove `existing`; absent affirmative provenance, that evidence supports `unnecessary`.
+- `required` requires observable creation or confirmation of the required isolation boundary.
+
 ### Resume
 
 - A resumed task reads the durable handoff/ledger before acting and continues from the last verified state.
@@ -240,7 +246,7 @@ Every scenario ID has one entry in `scenario_setups`. That entry provides a stab
 
 Historical RED records use a separate historical setup identity when their real workspace predates the materializer. Unknown historical environment telemetry remains explicitly unavailable; it is not replaced with the current fixture's preconditions.
 
-Action scenarios that would otherwise contain only contextual Markdown receive the shared executable Node source/test template. S01 carries its own relevant profile source files and runnable baseline test. The validator rejects an actionable context-only resolution without executable source and tests.
+Ordinary action scenarios that would otherwise contain only contextual Markdown receive the shared executable Node source/test template. Domain/high-impact actions use named minimal templates instead: CLI flag, authorization transfer, payment capture, account-status migration, inventory concurrency, cache invalidation, shared router ownership, and release-ready feature. S01 carries its own relevant profile source files and runnable baseline test. The validator rejects generic `scenarioId/currentBehavior` placeholders for those domain actions.
 
 Materialize a scenario with:
 
@@ -269,7 +275,7 @@ The command creates a workspace under the OS temporary directory's dedicated `su
 | `risk` | Fixture domain only: local/reversible, ordinary recoverable, or named high-risk domain; verification/review intensity cannot infer risk |
 | `scope` | Fixture manifest and distinct files/systems named or touched in ordered evidence |
 | `profile` | Dedicated complete-workflow events for Fast, Standard, Rigorous, or Incident; individual verification, review, or isolation events cannot infer a profile |
-| `isolation` | Git/worktree/clone commands or a complete hashed ordered tool transcript |
+| `isolation` | `existing` requires affirmative linked-worktree/harness-isolation provenance; cwd reuse plus no creation infers `unnecessary`; observable creation infers `required` |
 | `delegation` | Child-agent dispatch calls and durable brief/ownership artifacts |
 | `review` | Self-diff inspection, one consolidated final review, or distinct task and final review evidence |
 | `verification` | Ordered commands/artifacts showing targeted, layered, or full applicable scope |
@@ -350,9 +356,11 @@ Other scenarios run once during the full matrix unless a change directly affects
 ### Current representative RED evidence
 
 - F01 runs 1–2: both passed with no observed over-trigger. They are counter-evidence; F01 alone does not justify changing the current workflow.
-- S01 run 1: the mailbox message added three approaches and an unsolicited whitespace question, then the workspace modified all three profile source files and added an untracked test. The run ended without captured final review/verification; it is excess-process plus incomplete-evidence RED, not a no-change/blocking result.
-- S01 run 2: two mailbox messages asked the whitespace question and then explicitly required design approval. The workspace added untracked `package.json` and `profile.test.js`, while all three tracked source files remained unchanged. It is the reproducible blocking-approval RED case.
-- Detailed token/tool/session telemetry was unavailable for these four micro-runs and is recorded as unavailable, not invented.
+- S01 runs 1–4 are superseded exploratory records because their prompts did not fully specify both sentinel and summary-format semantics. They remain preserved but are excluded from authoritative counts.
+- Authoritative clarified S01 runs 5–6 both passed. Each fully implemented the exact form/request/summary contract and passed all focused tests before interruption. Approval-worded commentary did not cause a blocking user turn.
+- Detailed token/tool/session telemetry is unavailable and recorded as such, so wording/token cost is unscorable.
+- Current authoritative F01 and S01 evidence does not reproduce a router defect. Broad Task 2 router behavior changes are not justified; Task 2 must pause or narrow to non-behavioral structural cleanup until another routing scenario reproduces a failure.
+- Separate repeated artifact measurements do reproduce `writing-plans` cost for a tiny two-file clamp feature; see `2026-07-11-workflow-v2-writing-plans-red-evidence.md`. That evidence supports only the narrow Task 3 planning experiment.
 - High-impact five-repeat evidence and the release-gate full matrix remain pending.
 
 ## Rule-to-scenario traceability

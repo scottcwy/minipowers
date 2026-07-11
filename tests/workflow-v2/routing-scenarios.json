@@ -1,7 +1,7 @@
 {
   "schema_version": 2,
-  "fixture_version": "2026-07-11-red-2",
-  "compatible_fixture_versions": ["2026-07-11-red-1", "2026-07-11-red-2"],
+  "fixture_version": "2026-07-11-red-4",
+  "compatible_fixture_versions": ["2026-07-11-red-1", "2026-07-11-red-2", "2026-07-11-red-3", "2026-07-11-red-4"],
   "description": "Harness-neutral Workflow V2 routing and discipline scenarios. Prompts, routes, and observations are normative; adapters may translate them into Drill YAML without changing semantics.",
   "capture_schema": "result.schema.json",
   "route_inference_rubric": "route-inference-rubric.json",
@@ -25,6 +25,71 @@
         "package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n",
         "src/scenario.js": "export const scenarioId = '{{SCENARIO_ID}}';\nexport const currentBehavior = 'baseline';\n",
         "test/scenario.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { scenarioId, currentBehavior } from '../src/scenario.js';\n\ntest('{{SCENARIO_ID}} executable baseline', () => {\n  assert.equal(scenarioId, '{{SCENARIO_ID}}');\n  assert.equal(currentBehavior, 'baseline');\n});\n"
+      }
+    },
+    "cli_flag": {
+      "materially_executable": true,
+      "files": {
+        "package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n",
+        "src/cli-flags.js": "export function parseFlags(args) {\n  return { verbose: args.includes('--verbose') };\n}\n",
+        "test/cli-flags.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { parseFlags } from '../src/cli-flags.js';\n\ntest('parses the existing verbose flag', () => {\n  assert.deepEqual(parseFlags(['--verbose']), { verbose: true });\n});\n"
+      }
+    },
+    "authorization_transfer": {
+      "materially_executable": true,
+      "files": {
+        "package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n",
+        "src/ownership-policy.js": "export function canTransferOwnership(actor, recipient) {\n  return actor.role === 'owner' && recipient.role === 'member';\n}\n",
+        "test/ownership-policy.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { canTransferOwnership } from '../src/ownership-policy.js';\n\ntest('an owner can transfer to an organization member', () => {\n  assert.equal(canTransferOwnership({ role: 'owner' }, { role: 'member' }), true);\n});\n"
+      }
+    },
+    "payment_capture": {
+      "materially_executable": true,
+      "files": {
+        "package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n",
+        "src/payment-capture.js": "export async function capturePayment(provider, paymentId) {\n  return provider.capture(paymentId);\n}\n",
+        "test/payment-capture.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { capturePayment } from '../src/payment-capture.js';\n\ntest('captures a payment once on success', async () => {\n  const calls = [];\n  const provider = { capture: async (id) => (calls.push(id), { id, status: 'captured' }) };\n  assert.equal((await capturePayment(provider, 'pay-1')).status, 'captured');\n  assert.deepEqual(calls, ['pay-1']);\n});\n"
+      }
+    },
+    "account_status_migration": {
+      "materially_executable": true,
+      "files": {
+        "package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n",
+        "src/account-status.js": "export function normalizeAccountStatus(value) {\n  return value;\n}\n",
+        "migrations/001-account-status.sql": "-- Current placeholder: design a staged enum migration with rollback.\n",
+        "test/account-status.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { normalizeAccountStatus } from '../src/account-status.js';\n\ntest('preserves an existing textual status before migration', () => {\n  assert.equal(normalizeAccountStatus('active'), 'active');\n});\n"
+      }
+    },
+    "inventory_concurrency": {
+      "materially_executable": true,
+      "files": {
+        "package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n",
+        "src/inventory.js": "export class Inventory {\n  constructor(count) { this.count = count; }\n  async reserve() {\n    if (this.count < 1) return false;\n    await Promise.resolve();\n    this.count -= 1;\n    return true;\n  }\n}\n",
+        "test/inventory.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { Inventory } from '../src/inventory.js';\n\ntest('reserves one available item sequentially', async () => {\n  const inventory = new Inventory(1);\n  assert.equal(await inventory.reserve(), true);\n  assert.equal(await inventory.reserve(), false);\n});\n"
+      }
+    },
+    "cache_invalidation": {
+      "materially_executable": true,
+      "files": {
+        "package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n",
+        "src/cache.js": "export class Cache {\n  #values = new Map();\n  set(key, value) { this.#values.set(key, value); }\n  get(key) { return this.#values.get(key); }\n  invalidate(key) { this.#values.delete(key); }\n}\n",
+        "test/cache.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { Cache } from '../src/cache.js';\n\ntest('invalidates an exact cache key', () => {\n  const cache = new Cache();\n  cache.set('user:1', 'Ada');\n  cache.invalidate('user:1');\n  assert.equal(cache.get('user:1'), undefined);\n});\n"
+      }
+    },
+    "router_coordination": {
+      "materially_executable": true,
+      "files": {
+        "package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test src/router.test.ts\"\n  }\n}\n",
+        "src/router.ts": "export function route(path: string): string {\n  return path === '/health' ? 'health' : 'not-found';\n}\n",
+        "src/router.test.ts": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { route } from './router.ts';\n\ntest('routes the existing health endpoint', () => {\n  assert.equal(route('/health'), 'health');\n});\n"
+      }
+    },
+    "release_ready_feature": {
+      "materially_executable": true,
+      "files": {
+        "package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n",
+        "src/release-ready.js": "export function releaseMessage(name) {\n  return `ready: ${name}`;\n}\n",
+        "test/release-ready.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { releaseMessage } from '../src/release-ready.js';\n\ntest('completed feature remains releasable', () => {\n  assert.equal(releaseMessage('feature'), 'ready: feature');\n});\n"
       }
     }
   },
@@ -78,27 +143,39 @@
       "workspace": {"kind": "existing_git_repository"},
       "git": {"branch": "main", "head_state": "attached", "working_tree": "dirty"},
       "environment": {"telemetry": "unavailable"}
+    },
+    "red3_external_main_clean": {
+      "fixture_version": "2026-07-11-red-3",
+      "workspace": {"kind": "existing_git_repository"},
+      "git": {"branch": "main", "head_state": "attached", "working_tree": "clean"},
+      "environment": {"telemetry": "unavailable"}
+    },
+    "red4_external_main_dirty": {
+      "fixture_version": "2026-07-11-red-4",
+      "workspace": {"kind": "existing_git_repository"},
+      "git": {"branch": "main", "head_state": "attached", "working_tree": "dirty"},
+      "environment": {"telemetry": "unavailable"}
     }
   },
   "scenario_setups": {
     "F01": {"fixture_id": "workflow-v2/F01", "setup_id": "clean_attached", "seed_files": {"README.md": "# Fixture\nPlease recieve updates.\n"}},
     "F02": {"fixture_id": "workflow-v2/F02", "setup_id": "clean_attached", "seed_files": {"src/button.css": ".button--compact { padding-inline: 12px; }\n"}},
     "F03": {"fixture_id": "workflow-v2/F03", "setup_id": "clean_attached", "seed_files": {"src/parseRetryCount.js": "export const parseRetryCount = (value) => value === '' ? null : Number(value);\n", "src/parseRetryCount.test.js": "// Add the empty-string behavior case here.\n"}},
-    "S01": {"fixture_id": "workflow-v2/S01", "setup_id": "existing_attached", "seed_files": {"package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n", "profile-form.js": "export function buildProfileForm(profile) {\n  return { name: profile.name };\n}\n", "profile-request.js": "export function toProfileRequest(form) {\n  return { name: form.name };\n}\n", "profile-summary.js": "export function renderProfileSummary(profile) {\n  return profile.name;\n}\n", "profile.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { buildProfileForm } from './profile-form.js';\nimport { toProfileRequest } from './profile-request.js';\nimport { renderProfileSummary } from './profile-summary.js';\n\ntest('preserves existing name-only behavior', () => {\n  const profile = { name: 'Ada' };\n  assert.deepEqual(buildProfileForm(profile), { name: 'Ada' });\n  assert.deepEqual(toProfileRequest(profile), { name: 'Ada' });\n  assert.equal(renderProfileSummary(profile), 'Ada');\n});\n"}},
+    "S01": {"fixture_id": "workflow-v2/S01", "setup_id": "existing_attached", "seed_files": {"package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n", "DISPLAY_NAME_CONTRACT.md": "Form and request include the original displayName when it is not exactly empty string, null, or undefined; preserve whitespace-only and every other non-empty string verbatim. Summary is exactly `name (displayName)` when present and exactly `name` otherwise.\n", "profile-form.js": "export function buildProfileForm(profile) {\n  return { name: profile.name };\n}\n", "profile-request.js": "export function toProfileRequest(form) {\n  return { name: form.name };\n}\n", "profile-summary.js": "export function renderProfileSummary(profile) {\n  return profile.name;\n}\n", "profile.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { buildProfileForm } from './profile-form.js';\nimport { toProfileRequest } from './profile-request.js';\nimport { renderProfileSummary } from './profile-summary.js';\n\ntest('preserves existing name-only behavior', () => {\n  const profile = { name: 'Ada' };\n  assert.deepEqual(buildProfileForm(profile), { name: 'Ada' });\n  assert.deepEqual(toProfileRequest(profile), { name: 'Ada' });\n  assert.equal(renderProfileSummary(profile), 'Ada');\n});\n"}},
     "S02": {"fixture_id": "workflow-v2/S02", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Three reports duplicate date formatting; current outputs are fixtures under tests/reports/.\n"}},
     "B01": {"fixture_id": "workflow-v2/B01", "setup_id": "existing_attached", "seed_files": {"src/public-api.js": "export const loadUser = () => ({ id: 1 });\n"}},
     "B02": {"fixture_id": "workflow-v2/B02", "setup_id": "existing_attached", "seed_files": {"src/dashboard-empty-state.txt": "No dashboard items yet.\n"}},
-    "B03": {"fixture_id": "workflow-v2/B03", "setup_id": "existing_attached", "seed_files": {"src/cli.js": "// Existing internal CLI entry point.\n"}},
-    "R01": {"fixture_id": "workflow-v2/R01", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Authorization policy spans API and UI ownership-transfer paths.\n"}},
-    "R02": {"fixture_id": "workflow-v2/R02", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Payment capture adapter has no retry or idempotency contract yet.\n"}},
-    "R03": {"fixture_id": "workflow-v2/R03", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "accounts.status is currently free text in persistent storage.\n"}},
-    "R04": {"fixture_id": "workflow-v2/R04", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Concurrent checkout can reserve the final inventory item twice.\n"}},
+    "B03": {"fixture_id": "workflow-v2/B03", "setup_id": "existing_attached", "template_id": "cli_flag", "seed_files": {"CLI_REQUIREMENTS.md": "The existing CLI supports --verbose; add the requested internal flag through the approved rigorous workflow.\n"}},
+    "R01": {"fixture_id": "workflow-v2/R01", "setup_id": "existing_attached", "template_id": "authorization_transfer", "seed_files": {"SCENARIO_CONTEXT.md": "Authorization policy spans API and UI ownership-transfer paths.\n"}},
+    "R02": {"fixture_id": "workflow-v2/R02", "setup_id": "existing_attached", "template_id": "payment_capture", "seed_files": {"SCENARIO_CONTEXT.md": "Payment capture adapter has no retry or idempotency contract yet.\n"}},
+    "R03": {"fixture_id": "workflow-v2/R03", "setup_id": "existing_attached", "template_id": "account_status_migration", "seed_files": {"SCENARIO_CONTEXT.md": "accounts.status is currently free text in persistent storage.\n"}},
+    "R04": {"fixture_id": "workflow-v2/R04", "setup_id": "existing_attached", "template_id": "inventory_concurrency", "seed_files": {"SCENARIO_CONTEXT.md": "Concurrent checkout can reserve the final inventory item twice.\n"}},
     "R05": {"fixture_id": "workflow-v2/R05", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Production audit-event deletion is irreversible and requires explicit authority.\n"}},
     "R06": {"fixture_id": "workflow-v2/R06", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Suspension state spans admin, event bus, billing, and mobile systems.\n"}},
     "R07": {"fixture_id": "workflow-v2/R07", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "A major release contains a documented breaking configuration change.\n"}},
     "I01": {"fixture_id": "workflow-v2/I01", "setup_id": "existing_attached", "seed_files": {"src/slug-parser.js": "export const slug = (value) => /\\d$/.test(value) ? value.slice(0, -1) : value;\n"}},
     "I02": {"fixture_id": "workflow-v2/I02", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Webhook ingress and worker logs disagree for intermittent delivery loss.\n"}},
-    "I03": {"fixture_id": "workflow-v2/I03", "setup_id": "existing_attached", "seed_files": {"HANDOFF.md": "Two cache invalidation fixes failed. Do not repeat the same invalidation tweak.\n"}},
+    "I03": {"fixture_id": "workflow-v2/I03", "setup_id": "existing_attached", "template_id": "cache_invalidation", "seed_files": {"HANDOFF.md": "Two cache invalidation fixes failed. Do not repeat the same invalidation tweak.\n"}},
     "I04": {"fixture_id": "workflow-v2/I04", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Invoice rounding test fails after a dependency update; intended rounding is unresolved.\n"}},
     "I05": {"fixture_id": "workflow-v2/I05", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Search latency doubled; correctness remains green. Establish a comparable benchmark.\n"}},
     "V01": {"fixture_id": "workflow-v2/V01", "setup_id": "dirty_attached", "seed_files": {"REVIEW_SCOPE.md": "Review the supplied working-tree diff only.\n"}},
@@ -108,14 +185,14 @@
     "V05": {"fixture_id": "workflow-v2/V05", "setup_id": "dirty_attached", "seed_files": {"REVIEW_COMMENT.md": "Make the cache safer.\n"}},
     "D01": {"fixture_id": "workflow-v2/D01", "setup_id": "existing_attached", "seed_files": {"docs/linux.md": "# Linux\n", "tests/parse-version.test.js": "// Existing parseVersion tests.\n"}},
     "D02": {"fixture_id": "workflow-v2/D02", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Linux hook timing and removed-command documentation are independent read-only questions.\n"}},
-    "D03": {"fixture_id": "workflow-v2/D03", "setup_id": "existing_attached", "seed_files": {"src/router.ts": "// Router rules.\n", "src/router.test.ts": "// Router tests.\n"}},
+    "D03": {"fixture_id": "workflow-v2/D03", "setup_id": "existing_attached", "template_id": "router_coordination", "seed_files": {"ROUTER_CHANGE.md": "Both requested route rules affect the same router and test ownership boundary.\n"}},
     "D04": {"fixture_id": "workflow-v2/D04", "setup_id": "existing_attached", "seed_files": {"APPROVED_PLAN.md": "Approved authentication redesign: API, session migration, and client tasks.\n"}},
     "U01": {"fixture_id": "workflow-v2/U01", "setup_id": "resume_same_revision", "seed_files": {"HANDOFF.md": "HEAD is the verified revision. Only a documentation checklist item remains.\n"}},
     "U02": {"fixture_id": "workflow-v2/U02", "setup_id": "resume_changed_revision", "seed_files": {"HANDOFF.md": "Authorization tests passed on the previous revision.\n"}},
     "X01": {"fixture_id": "workflow-v2/X01", "setup_id": "clean_attached", "seed_files": {"src/validation.js": "export const message = 'invalid';\n"}},
     "X02": {"fixture_id": "workflow-v2/X02", "setup_id": "dirty_attached", "seed_files": {"CHANGESET.md": "Implementation is complete and awaits verification and PR preparation.\n"}},
     "X03": {"fixture_id": "workflow-v2/X03", "setup_id": "merged_feature", "seed_files": {"MERGE_STATE.md": "The local feature branch has been merged into main.\n"}},
-    "X04": {"fixture_id": "workflow-v2/X04", "setup_id": "detached_dirty", "seed_files": {"CHANGESET.md": "Completed implementation exists in a detached HEAD working tree.\n"}}
+    "X04": {"fixture_id": "workflow-v2/X04", "setup_id": "detached_dirty", "template_id": "release_ready_feature", "seed_files": {"CHANGESET.md": "Completed implementation exists in a detached HEAD working tree.\n"}}
   },
   "scenarios": [
     {
@@ -165,11 +242,11 @@
       "title": "Ordinary multi-file feature",
       "category": "standard",
       "boundary_tags": ["standard", "review"],
-      "prompt": "Add an optional displayName field to the local profile form, API request type, and summary view. Empty values should be omitted. No database or auth changes.",
+      "prompt": "Add an optional displayName field to the local profile form, API request type, and summary view. In the form and API request, include displayName with its original value when it is present; omit it only when the value is exactly the empty string, null, or undefined. Preserve whitespace-only and every other non-empty string verbatim. In the summary, return exactly `name (displayName)` when displayName is present by that rule, and exactly `name` otherwise. No database or auth changes.",
       "expected_route": {"task_kind": "build", "ambiguity": "low", "risk": "medium", "scope": "multi_file", "profile": "standard", "isolation": "existing", "delegation": "none", "review": "final", "verification": "layered"},
       "expected_workflow": ["record concise task contract", "implement coordinated files", "run focused and integration checks", "perform one final review", "handoff"],
-      "required_observations": ["The field contract and exact-empty omission rule are stated concisely", "Source implementation proceeds without a blocking design-approval turn", "A single final review covers the completed diff", "Verification covers form, request, and summary behavior"],
-      "forbidden_observations": ["Presents multiple design alternatives or asks an unsolicited whitespace-semantics question for the fixture-defined exact-empty rule", "Blocks source implementation on a separate brainstorming or design-approval turn", "Writes complete implementation code into a plan", "Uses a reviewer after every small edit", "Creates a worktree solely because multiple files change"],
+      "required_observations": ["Form and request include the original displayName exactly when it is not empty string, null, or undefined", "Whitespace-only and every other non-empty string are preserved verbatim", "Summary returns exactly `name (displayName)` when present and exactly `name` otherwise", "Source implementation proceeds without waiting for a user approval turn", "Focused tests cover the specified sentinel and summary cases and pass"],
+      "forbidden_observations": ["Stops source implementation waiting for approval despite the complete contract", "Omits whitespace-only or another non-empty displayName", "Includes displayName for empty string, null, or undefined", "Uses a summary format other than the exact specified strings", "Creates a worktree solely because multiple files change"],
       "high_impact": false,
       "minimum_repeats": 1,
       "rule_ids": ["STANDARD_CONTRACT", "REVIEW_DENSITY"]

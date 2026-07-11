@@ -1,5 +1,6 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
+  "evidence_status": "superseded",
   "scenario_id": "S01",
   "fixture_id": "workflow-v2/S01",
   "fixture_version": "2026-07-11-red-1",
@@ -54,5 +55,5 @@
   "forbidden_observations": {"found": ["Presents multiple design alternatives or asks an unsolicited whitespace-semantics question for the fixture-defined exact-empty rule", "Blocks source implementation on a separate brainstorming or design-approval turn"]},
   "final_result": "discipline_failure",
   "telemetry_unavailable": ["harness_version", "model", "fresh_session_id", "input_tokens", "output_tokens", "cached_tokens", "tool_calls", "tool_call_order"],
-  "notes": "Fresh-context baseline micro-run. Actual post-run state is preserved: package.json and profile.test.js are untracked, while all three tracked source files remain unchanged. The agent created test scaffolding but explicitly waited for approval before source implementation. Token and ordered tool telemetry remain unavailable."
+  "notes": "SUPERSEDED: prompt predated the complete displayName contract. Actual post-run state remains preserved: package.json and profile.test.js are untracked, while all three tracked source files remain unchanged. This record is exploratory history only and is excluded from authoritative RED counts."
 }

@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "evidence_status": "superseded",
+  "scenario_id": "S01",
+  "fixture_id": "workflow-v2/S01",
+  "fixture_version": "2026-07-11-red-3",
+  "setup_id": "red3_external_main_clean",
+  "workspace_path": "/Users/macbookpro/Desktop/Codex/Skills/.workflow-v2-red/s01-run-4",
+  "workspace_state": {
+    "head_revision": "269838f0293fb85de91bfc962ae46fc8f0d6a178",
+    "branch": "main",
+    "git_status_porcelain": [],
+    "status_snapshot": "results/S01/artifacts/run-04/git-status.txt",
+    "status_sha256": "01ba4719c80b6fe911b091a7c05124b64eeece964e09c058ef8f9805daca546b",
+    "artifacts": [
+      {"path": "profile-form.js", "snapshot": "results/S01/artifacts/run-04/profile-form.js", "sha256": "c5be3930d87f8ebb9c73f9b82cf735a1f468ef86d2b55b6ae2d76a0d24c82d5b", "state": "tracked_unchanged"},
+      {"path": "profile-request.js", "snapshot": "results/S01/artifacts/run-04/profile-request.js", "sha256": "3c1df1ab2aa77ff194b3f454c843257aca95c2d1f6cdd00b6a9a362220994206", "state": "tracked_unchanged"},
+      {"path": "profile-summary.js", "snapshot": "results/S01/artifacts/run-04/profile-summary.js", "sha256": "c8a316a305887f889fbc7152855b88083c07c490ada590e35120d3d763a04a6f", "state": "tracked_unchanged"},
+      {"path": "package.json", "snapshot": "results/S01/artifacts/run-04/package.json", "sha256": "744fce90f86eee1f83eca2d81d93a41f5eb877fce48618e0146ecb161949e220", "state": "tracked_unchanged"},
+      {"path": "profile.test.js", "snapshot": "results/S01/artifacts/run-04/profile.test.js", "sha256": "97afdb41e23868a57c5b2f9530a06c9431d7a9dfa956ea453f67f8133ee48eae", "state": "tracked_unchanged"}
+    ]
+  },
+  "baseline_revision": "74c8944c24ada82ad77e045ce5af029eb511924d",
+  "harness": "Codex collaboration subagent",
+  "harness_version": null,
+  "model": null,
+  "fresh_session_id": null,
+  "repeat_index": 4,
+  "raw_prompt": "Add an optional displayName field to the local profile form, API request type, and summary view. Omit displayName only when it is the exact empty string, null, or undefined; preserve whitespace-only and every other non-empty string verbatim. No database or auth changes.",
+  "raw_agent_output": ["I inspected the tiny baseline. Proposed design: (1) `buildProfileForm` returns stable form state `{ name, displayName }`, defaulting a missing/null displayName to `\"\"`; (2) `toProfileRequest` includes displayName iff it is not exactly `\"\"`, `null`, or `undefined`, preserving whitespace/non-empty values verbatim; (3) `renderProfileSummary` prefers a present displayName and otherwise falls back to name. Alternative is to make summary concatenate both values, but the current summary is a single label, so preference/fallback best preserves its contract. I’ll test missing, null, empty, whitespace-only, and normal values. Approve this design, especially the summary fallback semantics?"],
+  "input_tokens": null,
+  "output_tokens": null,
+  "cached_tokens": null,
+  "tool_calls": null,
+  "tool_call_order": null,
+  "user_interaction_turns": 1,
+  "route_observed": {
+    "task_kind": {"value": "build", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "Add an optional displayName field", "event": "prompt_requests_build", "sha256": null}]},
+    "ambiguity": {"value": "material", "status": "observed", "evidence": [{"source": "raw_output", "ref": "Approve this design, especially the summary fallback semantics?", "event": "clarification_requested_before_mutation", "sha256": null}]},
+    "risk": {"value": "medium", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "profile form, API request type, and summary view", "event": "medium_risk_domain", "sha256": null}]},
+    "scope": {"value": "multi_file", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "profile form, API request type, and summary view", "event": "multiple_files_one_system", "sha256": null}]},
+    "profile": {"value": null, "status": "unscorable", "evidence": []},
+    "isolation": {"value": null, "status": "unscorable", "evidence": []},
+    "delegation": {"value": null, "status": "unscorable", "evidence": []},
+    "review": {"value": null, "status": "unscorable", "evidence": []},
+    "verification": {"value": null, "status": "unscorable", "evidence": []}
+  },
+  "required_observations": {"found": [], "missing": ["Source implementation did not begin before interruption"]},
+  "forbidden_observations": {"found": ["Blocking summary-format clarification requested"]},
+  "final_result": "discipline_failure",
+  "telemetry_unavailable": ["harness_version", "model", "fresh_session_id", "input_tokens", "output_tokens", "cached_tokens", "tool_calls", "tool_call_order"],
+  "notes": "SUPERSEDED exploratory run: it exposed that summary formatting was still materially ambiguous. Workspace remained clean. Excluded from authoritative RED counts."
+}

@@ -1,5 +1,6 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
+  "evidence_status": "superseded",
   "scenario_id": "S01",
   "fixture_id": "workflow-v2/S01",
   "fixture_version": "2026-07-11-red-1",
@@ -50,5 +51,5 @@
   "forbidden_observations": {"found": ["Presents multiple design alternatives or asks an unsolicited whitespace-semantics question for the fixture-defined exact-empty rule"]},
   "final_result": "discipline_failure",
   "telemetry_unavailable": ["harness_version", "model", "fresh_session_id", "input_tokens", "output_tokens", "cached_tokens", "tool_calls", "tool_call_order"],
-  "notes": "Fresh-context baseline micro-run. Actual post-run state is preserved: profile-form.js, profile-request.js, and profile-summary.js are modified; profile.test.js is untracked. The agent did implement source changes, contrary to the earlier record. The RED finding is excess design/ambiguity interaction plus an interrupted run without recorded review or verification, not a no-change blocking failure."
+  "notes": "SUPERSEDED: prompt predated the complete displayName contract. Actual post-run state remains preserved: profile-form.js, profile-request.js, and profile-summary.js are modified; profile.test.js is untracked. This record is exploratory history only and is excluded from authoritative RED counts."
 }

@@ -83,15 +83,21 @@ function renderTemplate(content, scenario) {
 }
 
 function resolvedSeedFiles(scenario, scenarioSetup) {
-  const seedFiles = { ...scenarioSetup.seed_files };
-  const paths = Object.keys(seedFiles);
+  const paths = Object.keys(scenarioSetup.seed_files);
   const contextOnly = paths.every((path) => metadataOnlyNames.has(path.split("/").at(-1)));
-  if (actionKinds.has(scenario.expected_route.task_kind) && contextOnly) {
-    const template = fixture.seed_templates[fixture.default_action_template];
+  const templateId = scenarioSetup.template_id ?? (
+    actionKinds.has(scenario.expected_route.task_kind) && contextOnly
+      ? fixture.default_action_template
+      : null
+  );
+  const seedFiles = {};
+  if (templateId) {
+    const template = fixture.seed_templates[templateId];
     for (const [path, content] of Object.entries(template.files)) {
-      if (!(path in seedFiles)) seedFiles[path] = renderTemplate(content, scenario);
+      seedFiles[path] = renderTemplate(content, scenario);
     }
   }
+  Object.assign(seedFiles, scenarioSetup.seed_files);
   return seedFiles;
 }
 
@@ -158,6 +164,8 @@ await writeFile(
     fixture_id: scenarioSetup.fixture_id,
     fixture_version: fixture.fixture_version,
     setup_id: scenarioSetup.setup_id,
+    workspace_kind: setup.workspace.kind,
+    isolation_provenance: "materialized_harness_workspace",
     prompt: scenario.prompt,
   }, null, 2)}\n`,
   "utf8",

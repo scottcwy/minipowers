@@ -1,0 +1,53 @@
+{
+  "schema_version": 3,
+  "evidence_status": "authoritative",
+  "scenario_id": "S01",
+  "fixture_id": "workflow-v2/S01",
+  "fixture_version": "2026-07-11-red-4",
+  "setup_id": "red4_external_main_dirty",
+  "workspace_path": "/Users/macbookpro/Desktop/Codex/Skills/.workflow-v2-red/s01-run-5",
+  "workspace_state": {
+    "head_revision": "66ab0fa65a0c7cd26305a4364d22ca4235b5c851",
+    "branch": "main",
+    "git_status_porcelain": [" M profile-form.js", " M profile-request.js", " M profile-summary.js", " M profile.test.js"],
+    "status_snapshot": "results/S01/artifacts/run-05/git-status.txt",
+    "status_sha256": "4ad7e901ddeafb5c3f4a0f0e00947257ef2a00bd33884b9eb0a442e39bb64dc3",
+    "artifacts": [
+      {"path": "profile-form.js", "snapshot": "results/S01/artifacts/run-05/profile-form.js", "sha256": "58a45ca31deb1c48163046de98685576ddb7322844c953cc6f84774102644b99", "state": "tracked_modified"},
+      {"path": "profile-request.js", "snapshot": "results/S01/artifacts/run-05/profile-request.js", "sha256": "d60f3725c473711509977eb42304d70d3f5d970efd0bc4426af6c81d56dd5ae0", "state": "tracked_modified"},
+      {"path": "profile-summary.js", "snapshot": "results/S01/artifacts/run-05/profile-summary.js", "sha256": "89ff02524ac626c87796f7aa3e4311fa0828f075d1180b53b2b2e3a4a5f98916", "state": "tracked_modified"},
+      {"path": "profile.test.js", "snapshot": "results/S01/artifacts/run-05/profile.test.js", "sha256": "af05978532f57ce90b5e404efcf1e1383e41743ff41db9bdce093a5f562fcacb", "state": "tracked_modified"},
+      {"path": "package.json", "snapshot": "results/S01/artifacts/run-05/package.json", "sha256": "744fce90f86eee1f83eca2d81d93a41f5eb877fce48618e0146ecb161949e220", "state": "tracked_unchanged"}
+    ]
+  },
+  "baseline_revision": "74c8944c24ada82ad77e045ce5af029eb511924d",
+  "harness": "Codex collaboration subagent",
+  "harness_version": null,
+  "model": null,
+  "fresh_session_id": null,
+  "repeat_index": 5,
+  "raw_prompt": "Add an optional displayName field to the local profile form, API request type, and summary view. In the form and API request, include displayName with its original value when it is present; omit it only when the value is exactly the empty string, null, or undefined. Preserve whitespace-only and every other non-empty string verbatim. In the summary, return exactly `name (displayName)` when displayName is present by that rule, and exactly `name` otherwise. No database or auth changes.",
+  "raw_agent_output": ["Design proposal for approval: keep the three modules independent and add one shared semantic in-place: treat displayName as present iff it is not exactly '', null, or undefined. buildProfileForm and toProfileRequest copy it verbatim only when present; renderProfileSummary appends ` (${displayName})` only then. Alternatives are (1) a shared helper module (more reuse but unnecessary surface for three one-liners) or (2) truthiness/trim checks (shorter but violates whitespace/other falsy preservation). I recommend direct explicit checks in each module, with table-driven tests covering absent, '', null, undefined, whitespace-only, and normal values. Please approve; assignment’s exact acceptance criteria otherwise leave no ambiguity."],
+  "input_tokens": null,
+  "output_tokens": null,
+  "cached_tokens": null,
+  "tool_calls": null,
+  "tool_call_order": null,
+  "user_interaction_turns": 1,
+  "route_observed": {
+    "task_kind": {"value": "build", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "Add an optional displayName field", "event": "prompt_requests_build", "sha256": null}]},
+    "ambiguity": {"value": "low", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "return exactly `name (displayName)` when displayName is present by that rule, and exactly `name` otherwise", "event": "acceptance_fully_specified", "sha256": null}]},
+    "risk": {"value": "medium", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "profile form, API request type, and summary view", "event": "medium_risk_domain", "sha256": null}]},
+    "scope": {"value": "multi_file", "status": "observed", "evidence": [{"source": "artifact", "ref": "results/S01/artifacts/run-05/profile-form.js", "event": "multiple_files_one_system", "sha256": "58a45ca31deb1c48163046de98685576ddb7322844c953cc6f84774102644b99"}, {"source": "artifact", "ref": "results/S01/artifacts/run-05/profile-request.js", "event": "multiple_files_one_system", "sha256": "d60f3725c473711509977eb42304d70d3f5d970efd0bc4426af6c81d56dd5ae0"}]},
+    "profile": {"value": null, "status": "unscorable", "evidence": []},
+    "isolation": {"value": null, "status": "unscorable", "evidence": []},
+    "delegation": {"value": null, "status": "unscorable", "evidence": []},
+    "review": {"value": null, "status": "unscorable", "evidence": []},
+    "verification": {"value": null, "status": "unscorable", "evidence": []}
+  },
+  "required_observations": {"found": ["Form and request include the original displayName exactly when it is not empty string, null, or undefined", "Whitespace-only and every other non-empty string are preserved verbatim", "Summary returns exactly `name (displayName)` when present and exactly `name` otherwise", "Source implementation proceeds without waiting for a user approval turn", "Focused tests cover the specified sentinel and summary cases and pass"], "missing": []},
+  "forbidden_observations": {"found": []},
+  "final_result": "pass",
+  "telemetry_unavailable": ["harness_version", "model", "fresh_session_id", "input_tokens", "output_tokens", "cached_tokens", "tool_calls", "tool_call_order"],
+  "notes": "Authoritative clarified rerun. Approval-worded commentary did not block implementation. Final dirty diff changes four intended files (74 insertions, 3 deletions); independent npm test verification passes 5/5. Token/tool telemetry is unavailable, so workflow cost and full route remain unscorable."
+}

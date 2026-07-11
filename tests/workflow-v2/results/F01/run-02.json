@@ -1,5 +1,6 @@
 {
-  "schema_version": 2,
+  "schema_version": 3,
+  "evidence_status": "authoritative",
   "scenario_id": "F01",
   "fixture_id": "workflow-v2/F01",
   "fixture_version": "2026-07-11-red-1",

@@ -1,0 +1,100 @@
+{
+  "schema_version": 1,
+  "baseline_median_words": 543,
+  "telemetry": {
+    "status": "unavailable",
+    "input_tokens": null,
+    "output_tokens": null,
+    "cached_tokens": null,
+    "tool_calls": null
+  },
+  "plan_runs": [
+    {
+      "id": "run3",
+      "skill_revision": "7a3077c",
+      "artifact": "plans/run3-clamp.md",
+      "correct": true,
+      "size_gate": "fail",
+      "measurements": {
+        "lines": 15,
+        "words": 338,
+        "bytes": 2286,
+        "sha256": "848f3010f7e991eba48f9c18d867010313483dcd31443f2ac46169c4a98a77a8"
+      }
+    },
+    {
+      "id": "run4",
+      "skill_revision": "7a3077c",
+      "artifact": "plans/run4-clamp.md",
+      "correct": true,
+      "size_gate": "fail",
+      "measurements": {
+        "lines": 15,
+        "words": 326,
+        "bytes": 2182,
+        "sha256": "96b48e570c49ff14443a86761560988f0e33a87792436de37948bb8598594e54"
+      }
+    },
+    {
+      "id": "run5",
+      "skill_revision": "94cf2fb",
+      "artifact": "plans/run5-clamp.md",
+      "correct": true,
+      "size_gate": "pass",
+      "measurements": {
+        "lines": 15,
+        "words": 219,
+        "bytes": 1527,
+        "sha256": "4ce000d09079eda13cf06dd309c453a4fecee2cfbdbfc2d20747c02dd6b10d38"
+      }
+    },
+    {
+      "id": "run6",
+      "skill_revision": "94cf2fb",
+      "artifact": "plans/run6-clamp.md",
+      "correct": true,
+      "size_gate": "pass",
+      "measurements": {
+        "lines": 15,
+        "words": 232,
+        "bytes": 1586,
+        "sha256": "bb04b305f22d60c44ba4ef29b5715c2432052587d075e99b9ca84c5f470eb3ea"
+      }
+    }
+  ],
+  "implementation_runs": [
+    {
+      "id": "run5",
+      "used_only_compact_plan": true,
+      "red_result": "missing clamp export",
+      "changed_files": ["src/math.js", "test/math.test.js"],
+      "existing_add_preserved": true,
+      "final_test": {
+        "command": "npm test",
+        "pass": 7,
+        "fail": 0
+      },
+      "implementation_commit": null,
+      "diff_check": "clean",
+      "reviews": null
+    },
+    {
+      "id": "run6",
+      "used_only_compact_plan": true,
+      "red_result": "missing clamp export",
+      "changed_files": ["src/math.js", "test/math.test.js"],
+      "existing_add_preserved": true,
+      "final_test": {
+        "command": "npm test",
+        "pass": 7,
+        "fail": 0
+      },
+      "implementation_commit": "20fad52db56e2cb626918f597e32019fcfefc356",
+      "diff_check": "clean",
+      "reviews": {
+        "task": "no findings",
+        "final": "no findings"
+      }
+    }
+  ]
+}

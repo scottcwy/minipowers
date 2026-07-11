@@ -1,12 +1,17 @@
 #!/usr/bin/env node
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 
 const rootUrl = new URL("./", import.meta.url);
 const fixture = JSON.parse(await readFile(new URL("writing-plans-mode-fixtures.json", rootUrl), "utf8"));
 const skill = await readFile(new URL("../../skills/writing-plans/SKILL.md", rootUrl), "utf8");
 const clampPlan = await readFile(new URL("fixtures/compact-clamp-plan.md", rootUrl), "utf8")
+  .catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
+const evidenceRoot = new URL("evidence/writing-plans-task-3/", rootUrl);
+const evidence = await readFile(new URL("manifest.json", evidenceRoot), "utf8")
+  .then(JSON.parse)
   .catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
 
 function section(markdown, heading) {
@@ -179,3 +184,61 @@ for (const rule of behavior.split("\n").filter((line) => line.startsWith("- ")))
 }
 
 console.log(`writing-plans mode contract: ${fixture.scenarios.length} scenarios passed; clamp plan ${clampWords} words`);
+
+assert.ok(evidence, "writing-plans Task 3 live evidence manifest is required");
+assert.equal(evidence.schema_version, 1);
+assert.equal(evidence.baseline_median_words, 543);
+assert.deepEqual(evidence.telemetry, {
+  status: "unavailable",
+  input_tokens: null,
+  output_tokens: null,
+  cached_tokens: null,
+  tool_calls: null,
+});
+assert.deepEqual(evidence.plan_runs.map(({ id }) => id), ["run3", "run4", "run5", "run6"]);
+
+for (const run of evidence.plan_runs) {
+  const artifact = await readFile(new URL(run.artifact, evidenceRoot), "utf8");
+  const measured = {
+    lines: artifact.trimEnd().split("\n").length,
+    words: artifact.trim().split(/\s+/).length,
+    bytes: Buffer.byteLength(artifact),
+    sha256: createHash("sha256").update(artifact).digest("hex"),
+  };
+  assert.deepEqual(measured, run.measurements, `${run.id}: preserved plan measurements`);
+  includesAll(artifact, fixture.compact_required_fields, `${run.id}: compact fields`);
+  includesAll(artifact, [
+    "src/math.js",
+    "test/math.test.js",
+    "clamp(value, min, max)",
+    "add",
+    "value < min",
+    "value > max",
+    "min > max",
+    "RangeError",
+    "min must not exceed max",
+    "npm test",
+  ], `${run.id}: clamp contract`);
+  const reduction = 1 - (run.measurements.words / evidence.baseline_median_words);
+  assert.equal(run.size_gate, reduction >= 0.5 ? "pass" : "fail", `${run.id}: size gate`);
+  if (run.skill_revision === "94cf2fb") {
+    assert.ok(run.measurements.words <= 260, `${run.id}: post-refactor hard maximum`);
+    assert.ok(run.measurements.words >= 180 && run.measurements.words <= 240, `${run.id}: post-refactor target`);
+  }
+}
+
+assert.equal(evidence.implementation_runs.length, 2);
+for (const run of evidence.implementation_runs) {
+  assert.equal(run.used_only_compact_plan, true, `${run.id}: plan-only implementation input`);
+  assert.equal(run.red_result, "missing clamp export", `${run.id}: RED result`);
+  assert.deepEqual(run.changed_files, ["src/math.js", "test/math.test.js"], `${run.id}: changed files`);
+  assert.equal(run.existing_add_preserved, true, `${run.id}: existing add preservation`);
+  assert.deepEqual(run.final_test, { command: "npm test", pass: 7, fail: 0 }, `${run.id}: final test`);
+}
+
+const run6 = evidence.implementation_runs.find(({ id }) => id === "run6");
+assert.equal(run6.implementation_commit, "20fad52db56e2cb626918f597e32019fcfefc356");
+assert.equal(run6.diff_check, "clean");
+assert.deepEqual(run6.reviews, { task: "no findings", final: "no findings" });
+
+console.log("writing-plans live evidence: 4 plans and 2 implementations validated");

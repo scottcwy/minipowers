@@ -92,6 +92,13 @@
     "Do not restate the same acceptance rule across fields",
     "implementation-critical risks"
   ],
+  "compact_fidelity_contract": [
+    "Compress wording, never acceptance",
+    "every explicit or derived edge case once"
+  ],
+  "compact_required_acceptance_examples": [
+    "clamp(4, 4, 4) === 4"
+  ],
   "compact_word_budget": {
     "hard_maximum": 260,
     "target_minimum": 180,

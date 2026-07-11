@@ -1,0 +1,28 @@
+{
+  "schema_version": 1,
+  "required_case_ids": ["cross-interface", "high-risk-payment"],
+  "statuses": ["pending", "captured"],
+  "required_run_fields": [
+    "id",
+    "status",
+    "scenario_kind",
+    "prompt",
+    "artifact",
+    "exact_verification_commands",
+    "case_required_content"
+  ],
+  "required_observations": [
+    "Detailed implementation-plan header",
+    "Global Constraints",
+    "Interfaces",
+    "exact verification commands",
+    "TDD order",
+    "no Compact heading"
+  ],
+  "tdd_order_markers": [
+    "Write[^\\n]*(?:failing test|tests first)",
+    "Run[^\\n]*(?:fail|RED)",
+    "(?:Write|Implement)[^\\n]*(?:minimal implementation|implementation)",
+    "Run[^\\n]*(?:pass|GREEN)"
+  ]
+}

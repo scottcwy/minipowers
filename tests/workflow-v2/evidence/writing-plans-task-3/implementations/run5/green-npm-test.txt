@@ -1,0 +1,19 @@
+
+> test
+> node --test
+
+✔ adds two numbers (0.756666ms)
+✔ clamps a value below the range to min (0.441417ms)
+✔ clamps a value above the range to max (0.070167ms)
+✔ returns a value strictly inside the range (0.056833ms)
+✔ returns min when the value equals min (0.054667ms)
+✔ returns max when the value equals max (0.045625ms)
+✔ rejects bounds where min exceeds max (0.218708ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 60.237083

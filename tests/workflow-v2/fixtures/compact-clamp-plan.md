@@ -14,7 +14,10 @@
 
 **Implementation outline or key signatures:** Add named export `clamp(value, min, max)` to the existing ES module. Check inverted bounds first, then the lower and upper comparisons, then return the original value. Extend the existing Node test-runner file through its established imports and assertion style.
 
-**Test cases / RED expectation:** Preserve the `add` regression test. Cover a value below the range, above the range, inside the range, equal to each bound, equal bounds, and inverted bounds with the exact error type and message. The first `npm test` run should fail because `src/math.js` does not yet export `clamp`.
+**Test cases / RED expectation:**
+- Preserve the `add` regression test.
+- Cover below, above, inside, each bound, equal bounds (`clamp(4, 4, 4) === 4`), and inverted bounds with the exact error type and message.
+- The first `npm test` run should fail because `src/math.js` does not yet export `clamp`.
 
 **Verification commands and expected result:** Run `npm test`. Expected: the complete existing and new suite passes with zero failures.
 

@@ -8,13 +8,34 @@
     "cached_tokens": null,
     "tool_calls": null
   },
+  "detailed_plan_runs": [
+    {
+      "id": "cross-interface",
+      "status": "pending",
+      "scenario_kind": "multi_task_cross_interface",
+      "prompt": "Plan a parser task and a renderer task whose public AST interface must be shared exactly between their independently testable implementations.",
+      "artifact": "detailed-plans/cross-interface.md",
+      "exact_verification_commands": [],
+      "case_required_content": ["Consumes:", "Produces:"]
+    },
+    {
+      "id": "high-risk-payment",
+      "status": "pending",
+      "scenario_kind": "high_risk_payment_idempotency",
+      "prompt": "Plan one payment-capture change with retry and idempotency behavior.",
+      "artifact": "detailed-plans/high-risk-payment.md",
+      "exact_verification_commands": [],
+      "case_required_content": ["payment", "idempotency"]
+    }
+  ],
   "plan_runs": [
     {
       "id": "run3",
       "skill_revision": "7a3077c",
       "artifact": "plans/run3-clamp.md",
-      "correct": true,
+      "correct": false,
       "size_gate": "fail",
+      "acceptance_gate": "fail",
       "measurements": {
         "lines": 15,
         "words": 338,
@@ -26,8 +47,9 @@
       "id": "run4",
       "skill_revision": "7a3077c",
       "artifact": "plans/run4-clamp.md",
-      "correct": true,
+      "correct": false,
       "size_gate": "fail",
+      "acceptance_gate": "fail",
       "measurements": {
         "lines": 15,
         "words": 326,
@@ -39,8 +61,9 @@
       "id": "run5",
       "skill_revision": "94cf2fb",
       "artifact": "plans/run5-clamp.md",
-      "correct": true,
+      "correct": false,
       "size_gate": "pass",
+      "acceptance_gate": "fail",
       "measurements": {
         "lines": 15,
         "words": 219,
@@ -52,8 +75,9 @@
       "id": "run6",
       "skill_revision": "94cf2fb",
       "artifact": "plans/run6-clamp.md",
-      "correct": true,
+      "correct": false,
       "size_gate": "pass",
+      "acceptance_gate": "fail",
       "measurements": {
         "lines": 15,
         "words": 232,
@@ -69,6 +93,8 @@
       "red_result": "missing clamp export",
       "changed_files": ["src/math.js", "test/math.test.js"],
       "existing_add_preserved": true,
+      "acceptance_gate": "fail",
+      "acceptance_failure": "equal-bounds case clamp(4, 4, 4) === 4 is missing",
       "final_test": {
         "command": "npm test",
         "pass": 7,
@@ -76,7 +102,26 @@
       },
       "implementation_commit": null,
       "diff_check": "clean",
-      "reviews": null
+      "reviews": null,
+      "provenance": {
+        "red_output_kind": "reproduced from final test file against baseline source",
+        "baseline_source": "implementations/run5/baseline/src/math.js",
+        "baseline_test": "implementations/run5/baseline/test/math.test.js",
+        "final_source": "implementations/run5/final/src/math.js",
+        "final_test_file": "implementations/run5/final/test/math.test.js",
+        "diff": "implementations/run5/implementation.diff",
+        "red_output": "implementations/run5/red-npm-test.txt",
+        "green_output": "implementations/run5/green-npm-test.txt",
+        "artifact_hashes": {
+          "implementations/run5/baseline/src/math.js": "5b63136552577a64d788dc3cd4552739d0d60f9e1adb63ec4dfb6932d56fc75d",
+          "implementations/run5/baseline/test/math.test.js": "da3af7c42e5b7a854045e76216c5c0a8075b30e751dee729c6387aefbd9c3713",
+          "implementations/run5/final/src/math.js": "6f940e34ce9414d2c94cb6b35b884cad07d606acef317f919cbd76f97ce4e914",
+          "implementations/run5/final/test/math.test.js": "a5cdf00c4db3d246fdfeac0b92c3d4dd453ab506026637b0d0a23c278583e6b9",
+          "implementations/run5/implementation.diff": "3023626222d23e99fbfc1ad0b893b9da59ab5338070097b5be084fa0a87550ff",
+          "implementations/run5/red-npm-test.txt": "e11c9fb5422ea55d5a4a653d35734d02a30f6835576a9e1f37451b71d8c0239f",
+          "implementations/run5/green-npm-test.txt": "18b2e6a58f7611fa8c28bd14ad230304b219b253885859bfdecc2340d2ed2c5c"
+        }
+      }
     },
     {
       "id": "run6",
@@ -84,6 +129,8 @@
       "red_result": "missing clamp export",
       "changed_files": ["src/math.js", "test/math.test.js"],
       "existing_add_preserved": true,
+      "acceptance_gate": "fail",
+      "acceptance_failure": "equal-bounds case clamp(4, 4, 4) === 4 is missing",
       "final_test": {
         "command": "npm test",
         "pass": 7,
@@ -94,6 +141,25 @@
       "reviews": {
         "task": "no findings",
         "final": "no findings"
+      },
+      "provenance": {
+        "red_output_kind": "reproduced from final test file against baseline source",
+        "final_source": "implementations/run6/final/src/math.js",
+        "final_test_file": "implementations/run6/final/test/math.test.js",
+        "red_output": "implementations/run6/red-npm-test.txt",
+        "green_output": "implementations/run6/green-npm-test.txt",
+        "task_review_output": "implementations/run6/task-review.txt",
+        "final_review_output": "implementations/run6/final-review.txt",
+        "git_bundle": "implementations/run6/repository.bundle",
+        "artifact_hashes": {
+          "implementations/run6/final/src/math.js": "6f940e34ce9414d2c94cb6b35b884cad07d606acef317f919cbd76f97ce4e914",
+          "implementations/run6/final/test/math.test.js": "a0017d626a1de4555b37739b6dcd6af87d9fae67ab90cb585d8490e7e1a5e464",
+          "implementations/run6/red-npm-test.txt": "ab4b82d6cb5b9d7f80bc2ba438642508ad0108e7fee756d960a04bc4e93c0951",
+          "implementations/run6/green-npm-test.txt": "78a58b27414fbe857617a7757076dccb65bb05f4f7ec9be7507bfd70ad00d204",
+          "implementations/run6/task-review.txt": "cbda01078636d9fdbe07ea02bcdd7d2aa2c6d46e9b4b36d9bfa90e4b5293a47c",
+          "implementations/run6/final-review.txt": "cbda01078636d9fdbe07ea02bcdd7d2aa2c6d46e9b4b36d9bfa90e4b5293a47c",
+          "implementations/run6/repository.bundle": "71ed0cc30031ce3760464da461f26bda0ff23ea3e6b352ee041f4cd4670dca76"
+        }
       }
     }
   ]

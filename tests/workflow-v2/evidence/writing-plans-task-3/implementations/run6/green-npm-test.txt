@@ -1,0 +1,19 @@
+
+> test
+> node --test
+
+✔ adds two numbers (0.422416ms)
+✔ clamps a value below the range to the minimum (0.487208ms)
+✔ clamps a value above the range to the maximum (0.090083ms)
+✔ returns a value strictly inside the range unchanged (0.061584ms)
+✔ returns the minimum boundary unchanged (0.064958ms)
+✔ returns the maximum boundary unchanged (0.044959ms)
+✔ throws for an inverted range (0.224875ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 59.974042

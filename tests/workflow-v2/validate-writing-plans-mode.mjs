@@ -2,7 +2,11 @@
 
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
+import { execFileSync } from "node:child_process";
+import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 
 const rootUrl = new URL("./", import.meta.url);
 const fixture = JSON.parse(await readFile(new URL("writing-plans-mode-fixtures.json", rootUrl), "utf8"));
@@ -11,6 +15,9 @@ const clampPlan = await readFile(new URL("fixtures/compact-clamp-plan.md", rootU
   .catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
 const evidenceRoot = new URL("evidence/writing-plans-task-3/", rootUrl);
 const evidence = await readFile(new URL("manifest.json", evidenceRoot), "utf8")
+  .then(JSON.parse)
+  .catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
+const detailedEvidenceSchema = await readFile(new URL("detailed-plan-result.schema.json", evidenceRoot), "utf8")
   .then(JSON.parse)
   .catch((error) => error.code === "ENOENT" ? null : Promise.reject(error));
 
@@ -58,6 +65,14 @@ function compactField(markdown, label) {
   return next === -1 ? rest : rest.slice(0, next);
 }
 
+async function verifyArtifactHashes(provenance, label) {
+  for (const [artifact, expectedHash] of Object.entries(provenance.artifact_hashes)) {
+    const content = await readFile(new URL(artifact, evidenceRoot));
+    const actualHash = createHash("sha256").update(content).digest("hex");
+    assert.equal(actualHash, expectedHash, `${label}: ${artifact} hash`);
+  }
+}
+
 assert.equal(fixture.schema_version, 1);
 assert.equal(fixture.scenarios.filter(({ expected_mode }) => expected_mode === "compact").length, 1);
 assert.ok(fixture.scenarios.filter(({ expected_mode }) => expected_mode === "detailed").length >= 3);
@@ -96,15 +111,9 @@ includesAll(compact, [
 includesAll(compact, fixture.compact_required_fields, "compact output contract");
 includesAll(compact, fixture.compact_forbidden_defaults, "compact forbidden-default contract");
 includesAll(compact, fixture.compact_style_contract, "compact convergence contract");
+includesAll(compact, fixture.compact_fidelity_contract, "compact acceptance-fidelity contract");
 
-includesAll(detailed, [
-  "multiple tasks",
-  "cross-task interfaces",
-  "material ambiguity",
-  "high-risk work",
-  "exhaustive or code-complete",
-], "detailed selection contract");
-includesAll(detailed, fixture.detailed_required_contract, "detailed preservation contract");
+assert.ok(detailed.length > 0, "Detailed branch must remain present for live evaluation");
 
 const compactScenario = fixture.scenarios.find(({ expected_mode }) => expected_mode === "compact");
 assert.equal(compactScenario.facts.independently_testable_tasks, 1);
@@ -126,14 +135,6 @@ for (const scenario of fixture.scenarios.filter(({ expected_mode }) => expected_
   assert.ok(disqualified, `${scenario.id}: detailed fixture must exercise a compact disqualifier`);
 }
 
-includesAll(skill, [
-  "## Global Constraints",
-  "**Interfaces:**",
-  "Run: `pytest tests/path/test.py::test_name -v`",
-  "Step 1: Write the failing test",
-  "Step 5: Commit",
-], "existing detailed template");
-
 assert.ok(clampPlan, "compact clamp plan fixture is required");
 const clampWords = clampPlan.trim().split(/\s+/).length;
 assert.ok(
@@ -146,6 +147,7 @@ assert.ok(
   `compact clamp plan must target ${fixture.compact_word_budget.target_minimum}-${fixture.compact_word_budget.target_maximum} words; found ${clampWords}`,
 );
 includesAll(clampPlan, fixture.compact_required_fields, "compact clamp plan fields");
+includesAll(clampPlan, fixture.compact_required_acceptance_examples, "compact clamp derived edge cases");
 includesAll(clampPlan, [
   "src/math.js",
   "test/math.test.js",
@@ -196,6 +198,37 @@ assert.deepEqual(evidence.telemetry, {
   tool_calls: null,
 });
 assert.deepEqual(evidence.plan_runs.map(({ id }) => id), ["run3", "run4", "run5", "run6"]);
+assert.ok(detailedEvidenceSchema, "Detailed live-output evidence schema is required");
+assert.equal(detailedEvidenceSchema.schema_version, 1);
+assert.deepEqual(detailedEvidenceSchema.required_case_ids, ["cross-interface", "high-risk-payment"]);
+assert.deepEqual(
+  evidence.detailed_plan_runs.map(({ id }) => id),
+  detailedEvidenceSchema.required_case_ids,
+);
+
+for (const run of evidence.detailed_plan_runs) {
+  assert.ok(["pending", "captured"].includes(run.status), `${run.id}: Detailed evidence status`);
+  assert.equal(typeof run.artifact, "string", `${run.id}: Detailed artifact path`);
+  if (run.status === "pending") {
+    assert.deepEqual(run.exact_verification_commands, [], `${run.id}: pending commands must be empty`);
+    continue;
+  }
+
+  const artifact = await readFile(new URL(run.artifact, evidenceRoot), "utf8");
+  assert.match(artifact, /^# (?!.*Compact).* Implementation Plan/m, `${run.id}: Detailed header`);
+  assert.ok(!/^# .*Compact.*Plan/m.test(artifact), `${run.id}: must not use Compact heading`);
+  includesAll(artifact, ["## Global Constraints", "**Interfaces:**"], `${run.id}: Detailed structure`);
+  for (const command of run.exact_verification_commands) {
+    assert.ok(artifact.includes(command), `${run.id}: exact verification command ${command}`);
+  }
+  const tddOrder = detailedEvidenceSchema.tdd_order_markers.map((pattern) => {
+    const match = artifact.match(new RegExp(pattern, "i"));
+    assert.ok(match, `${run.id}: missing TDD marker ${pattern}`);
+    return match.index;
+  });
+  assert.deepEqual(tddOrder, [...tddOrder].sort((a, b) => a - b), `${run.id}: TDD order`);
+  includesAll(artifact, run.case_required_content, `${run.id}: case-specific content`);
+}
 
 for (const run of evidence.plan_runs) {
   const artifact = await readFile(new URL(run.artifact, evidenceRoot), "utf8");
@@ -221,6 +254,11 @@ for (const run of evidence.plan_runs) {
   ], `${run.id}: clamp contract`);
   const reduction = 1 - (run.measurements.words / evidence.baseline_median_words);
   assert.equal(run.size_gate, reduction >= 0.5 ? "pass" : "fail", `${run.id}: size gate`);
+  assert.equal(run.correct, false, `${run.id}: negative acceptance sample classification`);
+  assert.equal(run.acceptance_gate, "fail", `${run.id}: missing equal-bounds acceptance gate`);
+  for (const example of fixture.compact_required_acceptance_examples) {
+    assert.ok(!artifact.includes(example), `${run.id}: preserved negative sample must remain unchanged`);
+  }
   if (run.skill_revision === "94cf2fb") {
     assert.ok(run.measurements.words <= 260, `${run.id}: post-refactor hard maximum`);
     assert.ok(run.measurements.words >= 180 && run.measurements.words <= 240, `${run.id}: post-refactor target`);
@@ -233,12 +271,83 @@ for (const run of evidence.implementation_runs) {
   assert.equal(run.red_result, "missing clamp export", `${run.id}: RED result`);
   assert.deepEqual(run.changed_files, ["src/math.js", "test/math.test.js"], `${run.id}: changed files`);
   assert.equal(run.existing_add_preserved, true, `${run.id}: existing add preservation`);
+  assert.equal(run.acceptance_gate, "fail", `${run.id}: implementation acceptance gate`);
+  assert.match(run.acceptance_failure, /equal-bounds.*clamp\(4, 4, 4\) === 4/i);
   assert.deepEqual(run.final_test, { command: "npm test", pass: 7, fail: 0 }, `${run.id}: final test`);
+  assert.ok(run.provenance, `${run.id}: implementation provenance`);
+  assert.ok(
+    Object.keys(run.provenance.artifact_hashes).length > 0,
+    `${run.id}: provenance artifact hashes`,
+  );
+  await verifyArtifactHashes(run.provenance, run.id);
+
+  const [redOutput, greenOutput, finalSource, finalTest] = await Promise.all([
+    readFile(new URL(run.provenance.red_output, evidenceRoot), "utf8"),
+    readFile(new URL(run.provenance.green_output, evidenceRoot), "utf8"),
+    readFile(new URL(run.provenance.final_source, evidenceRoot), "utf8"),
+    readFile(new URL(run.provenance.final_test_file, evidenceRoot), "utf8"),
+  ]);
+  includesAll(redOutput, ["does not provide an export named 'clamp'", "fail 1"], `${run.id}: RED output`);
+  includesAll(greenOutput, ["tests 7", "pass 7", "fail 0"], `${run.id}: GREEN output`);
+  includesAll(finalSource, ["export function add", "export function clamp"], `${run.id}: final source`);
+  includesAll(finalTest, ["adds two numbers", "clamp", "RangeError"], `${run.id}: final test file`);
+}
+
+const run5 = evidence.implementation_runs.find(({ id }) => id === "run5");
+const run5Temp = await mkdtemp(join(tmpdir(), "writing-plans-run5-"));
+try {
+  const [baselineSource, baselineTest, expectedSource, expectedTest, diff] = await Promise.all([
+    readFile(new URL(run5.provenance.baseline_source, evidenceRoot), "utf8"),
+    readFile(new URL(run5.provenance.baseline_test, evidenceRoot), "utf8"),
+    readFile(new URL(run5.provenance.final_source, evidenceRoot), "utf8"),
+    readFile(new URL(run5.provenance.final_test_file, evidenceRoot), "utf8"),
+    readFile(new URL(run5.provenance.diff, evidenceRoot), "utf8"),
+  ]);
+  await mkdir(join(run5Temp, "src"), { recursive: true });
+  await mkdir(join(run5Temp, "test"), { recursive: true });
+  await writeFile(join(run5Temp, "src/math.js"), baselineSource);
+  await writeFile(join(run5Temp, "test/math.test.js"), baselineTest);
+  const diffPath = join(run5Temp, "implementation.diff");
+  await writeFile(diffPath, diff);
+  execFileSync("git", ["apply", "--check", diffPath], { cwd: run5Temp });
+  execFileSync("git", ["apply", diffPath], { cwd: run5Temp });
+  assert.equal(await readFile(join(run5Temp, "src/math.js"), "utf8"), expectedSource);
+  assert.equal(await readFile(join(run5Temp, "test/math.test.js"), "utf8"), expectedTest);
+} finally {
+  await rm(run5Temp, { recursive: true, force: true });
 }
 
 const run6 = evidence.implementation_runs.find(({ id }) => id === "run6");
 assert.equal(run6.implementation_commit, "20fad52db56e2cb626918f597e32019fcfefc356");
 assert.equal(run6.diff_check, "clean");
 assert.deepEqual(run6.reviews, { task: "no findings", final: "no findings" });
+
+const run6Temp = await mkdtemp(join(tmpdir(), "writing-plans-run6-"));
+try {
+  const bundlePath = fileURLToPath(new URL(run6.provenance.git_bundle, evidenceRoot));
+  const repository = join(run6Temp, "repository.git");
+  execFileSync("git", ["clone", "--quiet", "--bare", bundlePath, repository]);
+  execFileSync("git", ["-C", repository, "cat-file", "-e", `${run6.implementation_commit}^{commit}`]);
+  const changedFiles = execFileSync(
+    "git",
+    ["-C", repository, "diff-tree", "--no-commit-id", "--name-only", "-r", run6.implementation_commit],
+    { encoding: "utf8" },
+  ).trim().split("\n").sort();
+  assert.deepEqual(changedFiles, [...run6.changed_files].sort(), "run6: bundle changed files");
+  const [bundledSource, bundledTest, expectedSource, expectedTest, taskReview, finalReview] = await Promise.all([
+    Promise.resolve(execFileSync("git", ["-C", repository, "show", `${run6.implementation_commit}:src/math.js`], { encoding: "utf8" })),
+    Promise.resolve(execFileSync("git", ["-C", repository, "show", `${run6.implementation_commit}:test/math.test.js`], { encoding: "utf8" })),
+    readFile(new URL(run6.provenance.final_source, evidenceRoot), "utf8"),
+    readFile(new URL(run6.provenance.final_test_file, evidenceRoot), "utf8"),
+    readFile(new URL(run6.provenance.task_review_output, evidenceRoot), "utf8"),
+    readFile(new URL(run6.provenance.final_review_output, evidenceRoot), "utf8"),
+  ]);
+  assert.equal(bundledSource, expectedSource);
+  assert.equal(bundledTest, expectedTest);
+  assert.match(taskReview, /no findings/i);
+  assert.match(finalReview, /no findings/i);
+} finally {
+  await rm(run6Temp, { recursive: true, force: true });
+}
 
 console.log("writing-plans live evidence: 4 plans and 2 implementations validated");

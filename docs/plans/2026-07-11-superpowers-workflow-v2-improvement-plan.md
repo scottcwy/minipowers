@@ -410,17 +410,16 @@ Rigorous 使用完整设计文档、隔离工作区、任务级实施和风险�
 - 不把文档行数下降当成行为质量已经提升。
 - 不在基线失败无法复现时凭感觉增加新规则。
 
-## 11. 用户审阅项
+## 11. 已确认决策
 
-请重点确认以下默认决定：
+用户已批准推进改造，并确认保留当前 Superpowers 未提交修改作为隔离基线。实施证据进一步收窄了批准范围：
 
-1. 是否同意以“方案 B：路由器 + 三档 Profile”为总体方向。
-2. 是否同意 Fast 任务默认跳过独立 spec、implementation plan、worktree 和 reviewer。
-3. 是否同意 Standard 默认一次最终审查，只有高风险任务才进行 per-task review。
-4. 是否同意将完整实现代码从默认计划中移除，仅保留接口、关键片段和验收合同。
-5. 是否接受“核心总字数 ≤ 7,500、Standard Token -35%、Fast Token -60%”作为首轮目标。
-6. 当前 Superpowers 仓库中的未提交修改应作为 V2 基线保留，还是由你先单独处理。
+1. 本轮只发布已有 RED/GREEN 行为证据支持的 Compact 计划路径。
+2. Fast/Standard 的权威样本未复现广泛 router 失败，因此三档 Profile 和 router 重写暂停。
+3. SDD、TDD、review、completion 等下游 Skill 不做推测性重写。
+4. Detailed 继续保留完整代码、跨任务接口、逐步 TDD 与验证要求，避免较大任务质量倒退。
+5. Token 攨善以可测计划产物为准；未取得完整 telemetry 前，不宣称总体 Standard -35% 或 Fast -60% 已达成。
 
-## 12. 批准后的第一步
+## 12. 下一证据门槛
 
-收到明确批准后，先执行 Task 0 和 Task 1：保护当前工作树、冻结基线、建立行为合同和 RED 评测。完成基线报告后再修改第一个 Skill；不会直接一次性重写全部 14 个文件。
+若继续推进 router 或下游 Skill 改造，先取得可复现 RED、完整 route telemetry、重复高影响样本，以及显式 exhaustive/code-complete 的 fresh live sample；没有这些证据时维持当前收窄范围。

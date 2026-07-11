@@ -4,8 +4,9 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import { cp, mkdir, readFile, realpath, rm, symlink } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { join, resolve } from "node:path";
+import { join, posix, resolve, win32 } from "node:path";
 import { fileURLToPath } from "node:url";
+import { isPathInside } from "./path-containment.mjs";
 
 const materializer = fileURLToPath(new URL("./materialize-scenario.mjs", import.meta.url));
 const dedicatedRoot = resolve(tmpdir(), "superpowers-workflow-v2-fixtures");
@@ -27,6 +28,21 @@ function rejectsEscape(args) {
     (error) => /escapes the dedicated fixture root/.test(error.stderr),
   );
 }
+
+for (const [pathApi, root, child, sibling] of [
+  [posix, "/fixtures/root", "/fixtures/root/child", "/fixtures/root-other"],
+  [win32, "C:\\fixtures\\root", "C:\\fixtures\\root\\child", "C:\\fixtures\\root-other"],
+]) {
+  assert.equal(isPathInside(root, child, { pathApi }), true);
+  assert.equal(isPathInside(root, root, { pathApi }), false);
+  assert.equal(isPathInside(root, root, { allowEqual: true, pathApi }), true);
+  assert.equal(isPathInside(root, sibling, { pathApi }), false);
+  assert.equal(isPathInside(root, pathApi.dirname(root), { pathApi }), false);
+}
+assert.equal(
+  isPathInside("C:\\fixtures\\root", "D:\\fixtures\\root\\child", { pathApi: win32 }),
+  false,
+);
 
 await mkdir(dedicatedRoot, { recursive: true });
 await mkdir(outsideRoot);
@@ -60,4 +76,4 @@ try {
   await rm(outsideRoot, { recursive: true, force: true });
 }
 
-console.log("materialize-scenario: normal creation/regeneration and symlink-parent rejection passed");
+console.log("materialize-scenario: POSIX/Windows containment, normal regeneration, and symlink-parent rejection passed");

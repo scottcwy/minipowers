@@ -4,6 +4,7 @@ import { execFileSync } from "node:child_process";
 import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
+import { isPathInside } from "./path-containment.mjs";
 
 const fixtureUrl = new URL("./routing-scenarios.json", import.meta.url);
 const fixture = JSON.parse(await readFile(fixtureUrl, "utf8"));
@@ -70,7 +71,7 @@ function gitSucceeds(cwd, args, env) {
 async function writeSeedFiles(root, seedFiles) {
   for (const [relativePath, content] of Object.entries(seedFiles)) {
     const target = resolve(root, relativePath);
-    if (!target.startsWith(`${resolve(root)}/`)) {
+    if (!isPathInside(resolve(root), target)) {
       throw new Error(`Seed path escapes workspace: ${relativePath}`);
     }
     await mkdir(dirname(target), { recursive: true });
@@ -120,7 +121,7 @@ async function assertCanonicalParentInsideRoot(path) {
     realpath(dedicatedRoot),
     nearestExistingParent(path),
   ]);
-  if (realParent !== realRoot && !realParent.startsWith(`${realRoot}/`)) {
+  if (!isPathInside(realRoot, realParent, { allowEqual: true })) {
     throw new Error("--output resolved path escapes the dedicated fixture root");
   }
 }
@@ -150,7 +151,7 @@ let workspace;
 await mkdir(dedicatedRoot, { recursive: true });
 if (args.output) {
   workspace = resolve(args.output);
-  if (!workspace.startsWith(`${dedicatedRoot}/`)) {
+  if (!isPathInside(dedicatedRoot, workspace)) {
     throw new Error(`--output must be inside ${dedicatedRoot}`);
   }
   await assertCanonicalParentInsideRoot(workspace);
@@ -159,7 +160,7 @@ if (args.output) {
       realpath(dedicatedRoot),
       realpath(workspace),
     ]);
-    if (!realWorkspace.startsWith(`${realRoot}/`)) {
+    if (!isPathInside(realRoot, realWorkspace)) {
       throw new Error("--force resolved path escapes the dedicated fixture root");
     }
     let marker;

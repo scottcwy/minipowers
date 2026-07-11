@@ -35,6 +35,11 @@ Use Compact only when all are true:
 
 Write these fields and no others by default:
 
+Keep the Compact plan to no more than 260 words; target 180-240 words. Use
+concise bullets and compact lines. Do not restate the same acceptance rule
+across fields; put each rule once in its most relevant field. Include only
+implementation-critical risks; otherwise write `None identified`.
+
 ```markdown
 # [Feature Name] Compact Implementation Plan
 

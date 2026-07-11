@@ -85,6 +85,19 @@
     "mandatory commit step",
     "implementation-agent handoff or execution-choice boilerplate for plan-only requests"
   ],
+  "compact_style_contract": [
+    "no more than 260 words",
+    "target 180-240 words",
+    "concise bullets and compact lines",
+    "Do not restate the same acceptance rule across fields",
+    "implementation-critical risks"
+  ],
+  "compact_word_budget": {
+    "hard_maximum": 260,
+    "target_minimum": 180,
+    "target_maximum": 240,
+    "maximum_non_list_line_words": 55
+  },
   "detailed_required_contract": [
     "Global Constraints",
     "Interfaces",

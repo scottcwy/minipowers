@@ -44,6 +44,15 @@ function includesAll(haystack, needles, label) {
   }
 }
 
+function compactField(markdown, label) {
+  const startMarker = `**${label}:**`;
+  const start = markdown.indexOf(startMarker);
+  assert.notEqual(start, -1, `missing compact field: ${label}`);
+  const rest = markdown.slice(start + startMarker.length);
+  const next = rest.search(/\n\*\*[^\n]+:\*\*/);
+  return next === -1 ? rest : rest.slice(0, next);
+}
+
 assert.equal(fixture.schema_version, 1);
 assert.equal(fixture.scenarios.filter(({ expected_mode }) => expected_mode === "compact").length, 1);
 assert.ok(fixture.scenarios.filter(({ expected_mode }) => expected_mode === "detailed").length >= 3);
@@ -81,6 +90,7 @@ includesAll(compact, [
 
 includesAll(compact, fixture.compact_required_fields, "compact output contract");
 includesAll(compact, fixture.compact_forbidden_defaults, "compact forbidden-default contract");
+includesAll(compact, fixture.compact_style_contract, "compact convergence contract");
 
 includesAll(detailed, [
   "multiple tasks",
@@ -121,7 +131,15 @@ includesAll(skill, [
 
 assert.ok(clampPlan, "compact clamp plan fixture is required");
 const clampWords = clampPlan.trim().split(/\s+/).length;
-assert.ok(clampWords <= 271, `compact clamp plan must be at least 50% shorter than 543 words; found ${clampWords}`);
+assert.ok(
+  clampWords <= fixture.compact_word_budget.hard_maximum,
+  `compact clamp plan exceeds ${fixture.compact_word_budget.hard_maximum} words; found ${clampWords}`,
+);
+assert.ok(
+  clampWords >= fixture.compact_word_budget.target_minimum
+    && clampWords <= fixture.compact_word_budget.target_maximum,
+  `compact clamp plan must target ${fixture.compact_word_budget.target_minimum}-${fixture.compact_word_budget.target_maximum} words; found ${clampWords}`,
+);
 includesAll(clampPlan, fixture.compact_required_fields, "compact clamp plan fields");
 includesAll(clampPlan, [
   "src/math.js",
@@ -139,6 +157,25 @@ includesAll(clampPlan, [
 ], "compact clamp acceptance contract");
 for (const forbidden of ["git commit", "Subagent-Driven", "Inline Execution", "Replace `src/math.js`", "Replace `test/math.test.js`"]) {
   assert.ok(!clampPlan.includes(forbidden), `compact clamp plan must omit: ${forbidden}`);
+}
+
+for (const line of clampPlan.split("\n")) {
+  if (!line.trim() || /^(#|\s*-)/.test(line)) continue;
+  const words = line.trim().split(/\s+/).length;
+  assert.ok(
+    words <= fixture.compact_word_budget.maximum_non_list_line_words,
+    `compact clamp plan line exceeds ${fixture.compact_word_budget.maximum_non_list_line_words} words: ${line}`,
+  );
+}
+
+const behavior = compactField(clampPlan, "Behavior / acceptance criteria");
+const otherFields = clampPlan.replace(behavior, "");
+for (const rule of behavior.split("\n").filter((line) => line.startsWith("- "))) {
+  assert.equal(
+    otherFields.split(rule).length - 1,
+    0,
+    `compact clamp plan must not restate acceptance rule across fields: ${rule}`,
+  );
 }
 
 console.log(`writing-plans mode contract: ${fixture.scenarios.length} scenarios passed; clamp plan ${clampWords} words`);

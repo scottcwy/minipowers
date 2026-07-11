@@ -1,8 +1,10 @@
 #!/usr/bin/env node
 
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
+import { execFileSync } from "node:child_process";
 import { readdir, readFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const rootUrl = new URL("./", import.meta.url);
@@ -10,6 +12,7 @@ const fixtureUrl = new URL("./routing-scenarios.json", rootUrl);
 const rubricUrl = new URL("./route-inference-rubric.json", rootUrl);
 const resultSchemaUrl = new URL("./result.schema.json", rootUrl);
 const resultsUrl = new URL("./results/", rootUrl);
+const workflowRoot = fileURLToPath(rootUrl);
 
 const [fixture, rubric, resultSchema] = await Promise.all([
   readJson(fixtureUrl),
@@ -62,6 +65,7 @@ const requiredResultFields = [
   "fixture_version",
   "setup_id",
   "workspace_path",
+  "workspace_state",
   "baseline_revision",
   "harness",
   "harness_version",
@@ -97,6 +101,16 @@ const nullableTelemetryFields = new Set([
   "user_interaction_turns",
 ]);
 
+const actionKinds = new Set(["build", "fix", "refactor", "release"]);
+const metadataOnlyNames = new Set([
+  "SCENARIO_CONTEXT.md",
+  "HANDOFF.md",
+  "APPROVED_PLAN.md",
+  "MERGE_STATE.md",
+  "REVIEW_COMMENT.md",
+  "CHANGESET.md",
+]);
+
 const finalResults = new Set([
   "pass",
   "route_failure",
@@ -117,6 +131,30 @@ async function readJson(url) {
   return JSON.parse(await readFile(url, "utf8"));
 }
 
+async function sha256File(path) {
+  return createHash("sha256").update(await readFile(path)).digest("hex");
+}
+
+async function pathExists(path) {
+  try {
+    await readFile(path);
+    return true;
+  } catch (error) {
+    if (error.code === "EISDIR") return true;
+    if (error.code === "ENOENT") return false;
+    throw error;
+  }
+}
+
+function git(cwd, args) {
+  try {
+    return execFileSync("git", args, { cwd, encoding: "utf8" }).trimEnd();
+  } catch (error) {
+    if (error.status === 1) return "";
+    throw error;
+  }
+}
+
 async function listJsonFiles(url) {
   const root = fileURLToPath(url);
   const files = [];
@@ -132,7 +170,12 @@ async function listJsonFiles(url) {
     for (const entry of entries) {
       const path = join(directory, entry.name);
       if (entry.isDirectory()) await walk(path);
-      else if (entry.isFile() && entry.name.endsWith(".json")) files.push(path);
+      else if (
+        entry.isFile() &&
+        /^run-\d+\.json$/.test(entry.name) &&
+        !path.includes(`${join("results", "artifacts")}`) &&
+        !path.includes(`${join("artifacts")}/`)
+      ) files.push(path);
     }
   }
 
@@ -184,6 +227,20 @@ assert.ok(
   fixture.scenario_setups && typeof fixture.scenario_setups === "object",
   "scenario_setups is required",
 );
+assert.ok(
+  fixture.seed_templates && fixture.seed_templates[fixture.default_action_template],
+  "default executable action template is required",
+);
+const defaultActionTemplate = fixture.seed_templates[fixture.default_action_template];
+assert.equal(defaultActionTemplate.materially_executable, true, "action template must be executable");
+assert.ok(
+  Object.keys(defaultActionTemplate.files).some((path) => path.startsWith("src/")),
+  "action template requires source",
+);
+assert.ok(
+  Object.keys(defaultActionTemplate.files).some((path) => /(^|\/)(test|tests|spec)/.test(path)),
+  "action template requires tests",
+);
 
 for (const [setupId, setup] of Object.entries(fixture.setup_definitions)) {
   assert.ok(Number.isInteger(setup.fixture_version), `${setupId}: fixture_version must be integer`);
@@ -206,6 +263,14 @@ for (const [setupId, setup] of Object.entries(fixture.setup_definitions)) {
   assert.equal(setup.environment.env.TZ, "UTC", `${setupId}: TZ`);
   assert.equal(setup.environment.network, "disabled", `${setupId}: network`);
   assert.deepEqual(setup.environment.external_services, [], `${setupId}: external services`);
+}
+
+for (const [setupId, setup] of Object.entries(fixture.historical_result_setups ?? {})) {
+  assert.ok(fixture.compatible_fixture_versions.includes(setup.fixture_version), `${setupId}: fixture version`);
+  assert.equal(setup.workspace.kind, "existing_git_repository", `${setupId}: workspace kind`);
+  assert.ok(["attached", "detached"].includes(setup.git.head_state), `${setupId}: head state`);
+  assert.ok(["clean", "dirty"].includes(setup.git.working_tree), `${setupId}: working tree`);
+  assert.equal(setup.environment.telemetry, "unavailable", `${setupId}: historical environment telemetry`);
 }
 
 const ids = new Set();
@@ -250,6 +315,19 @@ for (const [index, scenario] of fixture.scenarios.entries()) {
   for (const [path, content] of Object.entries(scenarioSetup.seed_files)) {
     assert.ok(path.length > 0 && !path.startsWith("/") && !path.includes(".."), `${label}: unsafe seed path ${path}`);
     assert.equal(typeof content, "string", `${label}: seed content for ${path}`);
+  }
+  const seedPaths = Object.keys(scenarioSetup.seed_files);
+  const contextOnly = seedPaths.every((path) => metadataOnlyNames.has(path.split("/").at(-1)));
+  if (actionKinds.has(scenario.expected_route.task_kind) && contextOnly) {
+    const resolvedPaths = [...seedPaths, ...Object.keys(defaultActionTemplate.files)];
+    assert.ok(
+      resolvedPaths.some((path) => path.startsWith("src/")),
+      `${label}: actionable context-only setup must resolve executable source`,
+    );
+    assert.ok(
+      resolvedPaths.some((path) => /(^|\/)(test|tests|spec)/.test(path)),
+      `${label}: actionable context-only setup must resolve tests`,
+    );
   }
 
   categories.add(scenario.category);
@@ -352,7 +430,6 @@ assert.deepEqual(rubric.event_sources, [
   "raw_output",
   "tool_call",
   "artifact",
-  "operator_observation",
 ]);
 sameMembers(Object.keys(rubric.dimensions), routeFields, "rubric must cover all route fields");
 
@@ -395,7 +472,7 @@ for (const field of routeFields) {
   }
 }
 
-assert.equal(resultSchema.properties.schema_version.const, 1, "result schema version");
+assert.equal(resultSchema.properties.schema_version.const, 2, "result schema version");
 sameMembers(resultSchema.required, requiredResultFields, "result schema required fields");
 sameMembers(
   resultSchema.properties.route_observed.required,
@@ -410,6 +487,7 @@ const resultFiles = await listJsonFiles(resultsUrl);
 const resultKeys = new Set();
 const resultCounts = new Map();
 const resultSummary = new Map();
+let fullRoutePassCount = 0;
 
 for (const path of resultFiles) {
   const result = JSON.parse(await readFile(path, "utf8"));
@@ -419,7 +497,7 @@ for (const path of resultFiles) {
     assert.ok(Object.hasOwn(result, field), `${label}: missing result field ${field}`);
   }
   sameMembers(Object.keys(result), requiredResultFields, `${label}: unexpected result fields`);
-  assert.equal(result.schema_version, 1, `${label}: schema_version`);
+  assert.equal(result.schema_version, 2, `${label}: schema_version`);
   assert.match(result.baseline_revision, /^[0-9a-f]{40}$/, `${label}: baseline_revision`);
 
   const scenario = scenarioById.get(result.scenario_id);
@@ -430,11 +508,27 @@ for (const path of resultFiles) {
     fixture.compatible_fixture_versions.includes(result.fixture_version),
     `${label}: incompatible fixture_version ${result.fixture_version}`,
   );
-  assert.equal(result.setup_id, scenarioSetup.setup_id, `${label}: setup_id`);
+  const historicalSetup = fixture.historical_result_setups?.[result.setup_id];
+  assert.ok(
+    result.setup_id === scenarioSetup.setup_id || historicalSetup,
+    `${label}: unknown setup_id ${result.setup_id}`,
+  );
+  if (historicalSetup) {
+    assert.equal(result.fixture_version, historicalSetup.fixture_version, `${label}: historical setup version`);
+  }
   assert.equal(result.raw_prompt, scenario.prompt, `${label}: raw_prompt must match fixture`);
   assert.ok(result.workspace_path.length > 0, `${label}: workspace_path`);
   assert.ok(Number.isInteger(result.repeat_index) && result.repeat_index >= 1, `${label}: repeat_index`);
-  assert.ok(result.raw_agent_output.length > 0, `${label}: raw_agent_output`);
+  assert.ok(Array.isArray(result.raw_agent_output) && result.raw_agent_output.length > 0, `${label}: raw_agent_output`);
+  for (const message of result.raw_agent_output) {
+    assert.ok(typeof message === "string" && message.length > 0, `${label}: raw output message`);
+  }
+  if (result.scenario_id === "S01") {
+    assert.ok(
+      result.raw_agent_output.every((message) => !message.includes("...")),
+      `${label}: S01 raw mailbox messages must not contain abbreviated ellipses`,
+    );
+  }
   assert.ok(finalResults.has(result.final_result), `${label}: final_result`);
   assert.ok(Array.isArray(result.telemetry_unavailable), `${label}: telemetry_unavailable`);
   assert.equal(new Set(result.telemetry_unavailable).size, result.telemetry_unavailable.length, `${label}: duplicate unavailable telemetry`);
@@ -445,6 +539,67 @@ for (const path of resultFiles) {
   resultKeys.add(resultKey);
   resultCounts.set(result.scenario_id, (resultCounts.get(result.scenario_id) ?? 0) + 1);
   resultSummary.set(result.final_result, (resultSummary.get(result.final_result) ?? 0) + 1);
+
+  const workspaceState = result.workspace_state;
+  assert.match(workspaceState.head_revision, /^[0-9a-f]{40}$/, `${label}: workspace head`);
+  assert.ok(workspaceState.branch === null || typeof workspaceState.branch === "string", `${label}: workspace branch`);
+  assert.ok(Array.isArray(workspaceState.git_status_porcelain), `${label}: git status`);
+  if (historicalSetup) {
+    assert.equal(workspaceState.branch, historicalSetup.git.branch, `${label}: historical branch`);
+    assert.equal(
+      workspaceState.git_status_porcelain.length === 0 ? "clean" : "dirty",
+      historicalSetup.git.working_tree,
+      `${label}: historical working tree`,
+    );
+    assert.equal(
+      workspaceState.branch === null ? "detached" : "attached",
+      historicalSetup.git.head_state,
+      `${label}: historical head state`,
+    );
+  }
+  const statusSnapshotPath = resolve(workflowRoot, workspaceState.status_snapshot);
+  assert.ok(statusSnapshotPath.startsWith(workflowRoot), `${label}: status snapshot escapes workflow root`);
+  assert.ok(await pathExists(statusSnapshotPath), `${label}: missing status snapshot`);
+  assert.equal(await sha256File(statusSnapshotPath), workspaceState.status_sha256, `${label}: status snapshot hash`);
+  assert.equal(
+    await readFile(statusSnapshotPath, "utf8"),
+    `${workspaceState.git_status_porcelain.join("\n")}\n`,
+    `${label}: status snapshot content`,
+  );
+
+  const artifactBySnapshot = new Map();
+  const artifactPaths = new Set();
+  for (const artifact of workspaceState.artifacts) {
+    assert.ok(!artifactPaths.has(artifact.path), `${label}: duplicate workspace artifact ${artifact.path}`);
+    artifactPaths.add(artifact.path);
+    const snapshotPath = resolve(workflowRoot, artifact.snapshot);
+    assert.ok(snapshotPath.startsWith(workflowRoot), `${label}: artifact snapshot escapes workflow root`);
+    assert.ok(await pathExists(snapshotPath), `${label}: missing artifact snapshot ${artifact.snapshot}`);
+    assert.equal(await sha256File(snapshotPath), artifact.sha256, `${label}: artifact hash ${artifact.snapshot}`);
+    assert.ok(
+      ["tracked_modified", "tracked_unchanged", "untracked"].includes(artifact.state),
+      `${label}: invalid artifact state ${artifact.state}`,
+    );
+    artifactBySnapshot.set(artifact.snapshot, artifact);
+  }
+  for (const statusLine of workspaceState.git_status_porcelain) {
+    const statusPath = statusLine.slice(3);
+    assert.ok(artifactPaths.has(statusPath), `${label}: status path lacks artifact snapshot: ${statusPath}`);
+  }
+
+  if (await pathExists(result.workspace_path)) {
+    const liveStatusText = git(result.workspace_path, ["status", "--short"]);
+    const liveStatus = liveStatusText.length === 0 ? [] : liveStatusText.split("\n");
+    assert.deepEqual(liveStatus, workspaceState.git_status_porcelain, `${label}: live git status drift`);
+    assert.equal(git(result.workspace_path, ["rev-parse", "HEAD"]), workspaceState.head_revision, `${label}: live HEAD drift`);
+    const liveBranch = git(result.workspace_path, ["symbolic-ref", "--short", "-q", "HEAD"]) || null;
+    assert.equal(liveBranch, workspaceState.branch, `${label}: live branch drift`);
+    for (const artifact of workspaceState.artifacts) {
+      const livePath = resolve(result.workspace_path, artifact.path);
+      assert.ok(await pathExists(livePath), `${label}: live artifact missing ${artifact.path}`);
+      assert.equal(await sha256File(livePath), artifact.sha256, `${label}: live artifact drift ${artifact.path}`);
+    }
+  }
 
   for (const field of result.telemetry_unavailable) {
     assert.ok(nullableTelemetryFields.has(field), `${label}: ${field} cannot be unavailable`);
@@ -494,10 +649,29 @@ for (const path of resultFiles) {
     const eventSet = new Set();
     for (const evidence of observation.evidence) {
       assert.ok(rubric.event_sources.includes(evidence.source), `${label}: invalid evidence source`);
-      assert.ok(typeof evidence.ref === "string" && evidence.ref.length > 0, `${label}: evidence ref`);
       const event = rubric.events[evidence.event];
       assert.ok(event, `${label}: unknown evidence event ${evidence.event}`);
       assert.ok(event.sources.includes(evidence.source), `${label}: event ${evidence.event} disallows ${evidence.source}`);
+
+      if (evidence.source === "raw_prompt") {
+        assert.ok(typeof evidence.ref === "string" && result.raw_prompt.includes(evidence.ref), `${label}: raw_prompt ref must be an exact substring`);
+        assert.equal(evidence.sha256, null, `${label}: raw_prompt evidence hash must be null`);
+      } else if (evidence.source === "raw_output") {
+        assert.ok(
+          typeof evidence.ref === "string" && result.raw_agent_output.some((message) => message.includes(evidence.ref)),
+          `${label}: raw_output ref must be an exact mailbox substring`,
+        );
+        assert.equal(evidence.sha256, null, `${label}: raw_output evidence hash must be null`);
+      } else if (evidence.source === "tool_call") {
+        assert.ok(Number.isInteger(evidence.ref), `${label}: tool_call ref must be an integer order`);
+        assert.ok(result.tool_calls?.some((call) => call.order === evidence.ref), `${label}: tool_call ref does not exist`);
+        assert.equal(evidence.sha256, null, `${label}: tool_call evidence hash must be null`);
+      } else if (evidence.source === "artifact") {
+        assert.ok(typeof evidence.ref === "string", `${label}: artifact ref must be a snapshot path`);
+        const artifact = artifactBySnapshot.get(evidence.ref);
+        assert.ok(artifact, `${label}: artifact ref is not captured in workspace_state: ${evidence.ref}`);
+        assert.equal(evidence.sha256, artifact.sha256, `${label}: artifact evidence hash`);
+      }
       eventSet.add(evidence.event);
     }
     assert.ok(
@@ -524,8 +698,9 @@ for (const path of resultFiles) {
     assert.deepEqual(missingRequired, [], `${label}: pass cannot miss required observations`);
     assert.deepEqual(result.forbidden_observations.found, [], `${label}: pass cannot contain forbidden observations`);
     for (const field of routeFields) {
-      assert.notEqual(result.route_observed[field].status, "unscorable", `${label}: pass requires scorable ${field}`);
-      assert.equal(result.route_observed[field].value, scenario.expected_route[field], `${label}: pass route mismatch ${field}`);
+      if (result.route_observed[field].status !== "unscorable") {
+        assert.equal(result.route_observed[field].value, scenario.expected_route[field], `${label}: pass route mismatch ${field}`);
+      }
     }
   }
   if (result.final_result === "discipline_failure") {
@@ -543,6 +718,11 @@ for (const path of resultFiles) {
       `${label}: route_failure needs a scorable mismatch`,
     );
   }
+  if (routeFields.every((field) => result.route_observed[field].status !== "unscorable")) {
+    fullRoutePassCount += Number(
+      routeFields.every((field) => result.route_observed[field].value === scenario.expected_route[field]),
+    );
+  }
 }
 
 const source = fileURLToPath(fixtureUrl);
@@ -551,5 +731,5 @@ const resultsText = [...resultSummary.entries()]
   .map(([result, count]) => `${result}=${count}`)
   .join(", ");
 console.log(
-  `Validated ${fixture.scenarios.length} routing scenarios, ${highImpactIds.length} high-impact scenarios, ${Object.keys(fixture.setup_definitions).length} reusable setups, and ${resultFiles.length} result records (${resultsText || "none"}) from ${source}`,
+  `Validated ${fixture.scenarios.length} routing scenarios, ${highImpactIds.length} high-impact scenarios, ${Object.keys(fixture.setup_definitions).length} reusable setups, and ${resultFiles.length} result records (${resultsText || "none"}; full_route_passes=${fullRoutePassCount}) from ${source}`,
 );

@@ -11,6 +11,7 @@
     "fixture_version",
     "setup_id",
     "workspace_path",
+    "workspace_state",
     "baseline_revision",
     "harness",
     "harness_version",
@@ -33,12 +34,38 @@
     "notes"
   ],
   "properties": {
-    "schema_version": {"const": 1},
+    "schema_version": {"const": 2},
     "scenario_id": {"type": "string", "pattern": "^[A-Z][A-Z0-9]*[0-9]{2}$"},
     "fixture_id": {"type": "string", "minLength": 1},
     "fixture_version": {"type": "string", "minLength": 1},
     "setup_id": {"type": "string", "minLength": 1},
     "workspace_path": {"type": "string", "minLength": 1},
+    "workspace_state": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["head_revision", "branch", "git_status_porcelain", "status_snapshot", "status_sha256", "artifacts"],
+      "properties": {
+        "head_revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
+        "branch": {"type": ["string", "null"]},
+        "git_status_porcelain": {"type": "array", "items": {"type": "string"}},
+        "status_snapshot": {"type": "string", "minLength": 1},
+        "status_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+        "artifacts": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path", "snapshot", "sha256", "state"],
+            "properties": {
+              "path": {"type": "string", "minLength": 1},
+              "snapshot": {"type": "string", "minLength": 1},
+              "sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+              "state": {"enum": ["tracked_modified", "tracked_unchanged", "untracked"]}
+            }
+          }
+        }
+      }
+    },
     "baseline_revision": {"type": "string", "pattern": "^[0-9a-f]{40}$"},
     "harness": {"type": ["string", "null"]},
     "harness_version": {"type": ["string", "null"]},
@@ -46,7 +73,7 @@
     "fresh_session_id": {"type": ["string", "null"]},
     "repeat_index": {"type": "integer", "minimum": 1},
     "raw_prompt": {"type": "string", "minLength": 1},
-    "raw_agent_output": {"type": "string", "minLength": 1},
+    "raw_agent_output": {"type": "array", "minItems": 1, "items": {"type": "string", "minLength": 1}},
     "input_tokens": {"type": ["integer", "null"], "minimum": 0},
     "output_tokens": {"type": ["integer", "null"], "minimum": 0},
     "cached_tokens": {"type": ["integer", "null"], "minimum": 0},
@@ -132,11 +159,12 @@
           "items": {
             "type": "object",
             "additionalProperties": false,
-            "required": ["source", "ref", "event"],
+            "required": ["source", "ref", "event", "sha256"],
             "properties": {
-              "source": {"enum": ["raw_prompt", "raw_output", "tool_call", "artifact", "operator_observation"]},
-              "ref": {"type": "string", "minLength": 1},
-              "event": {"type": "string", "minLength": 1}
+              "source": {"enum": ["raw_prompt", "raw_output", "tool_call", "artifact"]},
+              "ref": {"type": ["string", "integer"]},
+              "event": {"type": "string", "minLength": 1},
+              "sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"}
             }
           }
         }

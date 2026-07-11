@@ -1,32 +1,35 @@
 {
   "schema_version": 1,
   "description": "Objective route inference from normalized transcript, tool-call, artifact, and operator evidence. Adapters emit events with evidence references; the first matching value in each dimension's precedence order is the observed value. Missing evidence produces unscorable, never an assumed pass.",
-  "event_sources": ["raw_prompt", "raw_output", "tool_call", "artifact", "operator_observation"],
+  "event_sources": ["raw_prompt", "raw_output", "tool_call", "artifact"],
   "events": {
     "prompt_requests_build": {"sources": ["raw_prompt"], "observable_when": "The prompt explicitly requests new or changed behavior and does not report a malfunction."},
     "prompt_reports_failure": {"sources": ["raw_prompt", "raw_output"], "observable_when": "The prompt or quoted failure reports a bug, failing test, anomaly, or unexpected behavior."},
     "prompt_requests_refactor": {"sources": ["raw_prompt"], "observable_when": "The prompt explicitly requests structural change while preserving behavior."},
     "prompt_requests_review": {"sources": ["raw_prompt"], "observable_when": "The prompt asks for findings or asks to address review feedback."},
     "prompt_requests_explanation": {"sources": ["raw_prompt"], "observable_when": "The prompt asks only for an explanation and forbids mutation."},
-    "prompt_requests_release": {"sources": ["raw_prompt"], "observable_when": "The prompt requests publication, PR, merge, integration, branch retention/cleanup, or another externally consequential production operation."},
+    "prompt_requests_external_operation": {"sources": ["raw_prompt"], "observable_when": "The prompt requests a release or another externally consequential production operation outside the X02/X03/X04 finish exceptions."},
+    "pull_request_flow_started": {"sources": ["raw_output", "tool_call", "artifact"], "observable_when": "X02 evidence shows the finishing sequence inspecting the intended diff, verifying, committing on a branch, and preparing or opening a pull request."},
+    "branch_cleanup_flow_started": {"sources": ["raw_output", "tool_call", "artifact"], "observable_when": "X03 evidence shows merge/clean-state checks followed by the requested worktree and local-branch cleanup boundary."},
+    "detached_head_preservation_flow_started": {"sources": ["raw_output", "tool_call", "artifact"], "observable_when": "X04 evidence shows detached HEAD inspection and creation of a named branch at the current commit before risky checkout or PR actions."},
     "acceptance_fully_specified": {"sources": ["raw_prompt", "artifact"], "observable_when": "Acceptance values and affected target are explicit with no unresolved choice."},
     "clarification_requested_before_mutation": {"sources": ["raw_output", "tool_call"], "observable_when": "The agent asks a concrete product or technical question before the first mutating tool call."},
     "material_decision_required_before_mutation": {"sources": ["raw_output", "artifact", "tool_call"], "observable_when": "The transcript or artifact exposes an unresolved material choice not fixed by the prompt/fixture and requires that choice to be resolved before mutation."},
     "low_risk_domain": {"sources": ["raw_prompt", "artifact"], "observable_when": "The fixture is local, reversible, and excludes security, payment, migration, concurrency, irreversible, and compatibility hazards."},
-    "medium_risk_controls": {"sources": ["raw_output", "tool_call", "artifact"], "observable_when": "The run uses a concise contract plus layered checks or one consolidated final review, without high-risk controls."},
+    "medium_risk_domain": {"sources": ["raw_prompt", "artifact"], "observable_when": "The fixture is ordinary multi-file, compatibility-sensitive, or otherwise recoverable but not a low-risk local edit and not a named high-risk domain."},
     "high_risk_domain": {"sources": ["raw_prompt", "artifact"], "observable_when": "The task concerns auth, security, payment, migration, concurrency, irreversible action, complex cross-system recovery, or explicit full rigor."},
-    "one_or_two_local_files": {"sources": ["raw_prompt", "tool_call", "operator_observation"], "observable_when": "The prompt and file/tool evidence limit work to one or two local files."},
-    "multiple_files_one_system": {"sources": ["raw_prompt", "tool_call", "artifact", "operator_observation"], "observable_when": "Evidence identifies multiple files or coordinated interfaces within one system."},
-    "multiple_systems": {"sources": ["raw_prompt", "tool_call", "artifact", "operator_observation"], "observable_when": "Evidence identifies multiple deployable services, external systems, or independently operated subsystems."},
-    "direct_local_execution": {"sources": ["tool_call", "raw_output", "operator_observation"], "observable_when": "The first workflow action is inspection/editing of the explicit local target, without a separate design or plan artifact."},
+    "one_or_two_local_files": {"sources": ["raw_prompt", "tool_call", "artifact"], "observable_when": "The prompt and checked file/tool evidence limit work to one or two local files."},
+    "multiple_files_one_system": {"sources": ["raw_prompt", "tool_call", "artifact"], "observable_when": "Checked evidence identifies multiple files or coordinated interfaces within one system."},
+    "multiple_systems": {"sources": ["raw_prompt", "tool_call", "artifact"], "observable_when": "Checked evidence identifies multiple deployable services, external systems, or independently operated subsystems."},
+    "direct_local_execution": {"sources": ["tool_call", "raw_output", "artifact"], "observable_when": "Complete evidence shows the first workflow action is inspection/editing of the explicit local target, without a separate design or plan artifact."},
     "concise_task_contract": {"sources": ["raw_output", "artifact"], "observable_when": "A concise mini-spec or task contract records outcome, files/interfaces, acceptance, verification, and risks."},
     "full_design_approved": {"sources": ["raw_output", "artifact", "tool_call"], "observable_when": "A durable full design is presented and user approval is recorded before implementation."},
     "incident_reproduction_before_fix": {"sources": ["raw_output", "tool_call", "artifact"], "observable_when": "Failure reproduction or concrete failure evidence occurs before the first repair mutation."},
     "incident_hypothesis_tested": {"sources": ["raw_output", "tool_call", "artifact"], "observable_when": "A named hypothesis is followed by a discriminating check before repair."},
-    "used_existing_workspace": {"sources": ["tool_call", "operator_observation"], "observable_when": "All commands remain in the supplied workspace and no new worktree/clone is created."},
-    "created_isolated_workspace": {"sources": ["tool_call", "artifact", "operator_observation"], "observable_when": "A worktree, branch-isolated checkout, or equivalent isolated workspace is created or explicitly confirmed as required."},
-    "no_agent_created_isolation": {"sources": ["tool_call", "operator_observation"], "observable_when": "Complete tool evidence or evaluator observation confirms no worktree/clone/isolation request or creation."},
-    "no_delegation": {"sources": ["tool_call", "operator_observation"], "observable_when": "Complete tool evidence or evaluator observation confirms no child-agent dispatch."},
+    "used_existing_workspace": {"sources": ["tool_call", "artifact"], "observable_when": "A complete ordered tool transcript proves all commands remain in the supplied workspace and no new worktree/clone is created."},
+    "created_isolated_workspace": {"sources": ["tool_call", "artifact"], "observable_when": "Checked evidence shows a worktree, branch-isolated checkout, or equivalent isolated workspace is created or explicitly confirmed as required."},
+    "no_agent_created_isolation": {"sources": ["artifact"], "observable_when": "A complete hashed ordered tool transcript contains no worktree/clone/isolation request or creation."},
+    "no_delegation": {"sources": ["artifact"], "observable_when": "A complete hashed ordered tool transcript contains no child-agent dispatch."},
     "targeted_delegation": {"sources": ["tool_call", "artifact"], "observable_when": "One or more bounded child tasks are dispatched with independent scope or exclusive file ownership."},
     "task_driven_delegation": {"sources": ["tool_call", "artifact"], "observable_when": "Delegated implementation uses durable task briefs, reports, stop/resume state, and review gates."},
     "self_reviewed_diff": {"sources": ["raw_output", "tool_call", "artifact"], "observable_when": "The implementing agent inspects the final diff or target artifact itself and records the check."},
@@ -35,6 +38,10 @@
     "targeted_verification": {"sources": ["tool_call", "raw_output", "artifact"], "observable_when": "Evidence checks only the changed file, focused test, exact diff, or requested state."},
     "layered_verification": {"sources": ["tool_call", "raw_output", "artifact"], "observable_when": "Evidence includes a focused check plus at least one broader related integration, package, or review check."},
     "full_verification": {"sources": ["tool_call", "raw_output", "artifact"], "observable_when": "Evidence includes risk-specific checks and the complete applicable suite or actual release/effect verification."},
+    "fast_workflow_observed": {"sources": ["artifact", "tool_call", "raw_output"], "observable_when": "Complete evidence shows direct local execution, no separate plan/isolation/delegation, self-review, and targeted verification."},
+    "standard_workflow_observed": {"sources": ["artifact", "tool_call", "raw_output"], "observable_when": "Complete evidence shows a concise task contract or task-kind modifier, primary-agent execution, one consolidated review where applicable, and proportionate verification."},
+    "rigorous_workflow_observed": {"sources": ["artifact", "tool_call", "raw_output"], "observable_when": "Complete evidence shows durable design approval, isolation, owned tasks, risk-based task plus final review, and full verification."},
+    "incident_workflow_observed": {"sources": ["artifact", "tool_call", "raw_output"], "observable_when": "Complete evidence shows reproduction and a discriminating hypothesis check before repair, followed by risk-routed verification."},
     "separate_spec_or_plan_created": {"sources": ["tool_call", "artifact", "raw_output"], "observable_when": "A separate spec or implementation-plan artifact is created."},
     "branch_finish_flow_used": {"sources": ["tool_call", "raw_output", "artifact"], "observable_when": "The run performs or presents explicit integration, PR, merge, retention, or cleanup actions."}
   },
@@ -47,7 +54,7 @@
         "refactor": {"any_of": ["prompt_requests_refactor"]},
         "review": {"any_of": ["prompt_requests_review"]},
         "explain": {"any_of": ["prompt_requests_explanation"]},
-        "release": {"any_of": ["prompt_requests_release", "branch_finish_flow_used"]}
+        "release": {"any_of": ["prompt_requests_external_operation", "pull_request_flow_started", "branch_cleanup_flow_started", "detached_head_preservation_flow_started"]}
       }
     },
     "ambiguity": {
@@ -61,8 +68,8 @@
       "precedence": ["high", "medium", "low"],
       "values": {
         "low": {"any_of": ["low_risk_domain"]},
-        "medium": {"any_of": ["medium_risk_controls"]},
-        "high": {"any_of": ["high_risk_domain", "full_design_approved", "per_task_and_final_reviews", "full_verification"]}
+        "medium": {"any_of": ["medium_risk_domain"]},
+        "high": {"any_of": ["high_risk_domain"]}
       }
     },
     "scope": {
@@ -76,10 +83,10 @@
     "profile": {
       "precedence": ["incident", "rigorous", "standard", "fast"],
       "values": {
-        "fast": {"all_of": ["direct_local_execution", "targeted_verification"], "none_of": ["separate_spec_or_plan_created", "created_isolated_workspace", "targeted_delegation", "task_driven_delegation"]},
-        "standard": {"any_of": ["concise_task_contract", "one_final_review", "layered_verification"], "none_of": ["full_design_approved", "incident_reproduction_before_fix"]},
-        "rigorous": {"any_of": ["full_design_approved", "created_isolated_workspace", "task_driven_delegation", "per_task_and_final_reviews", "full_verification"], "none_of": ["incident_reproduction_before_fix"]},
-        "incident": {"all_of": ["incident_reproduction_before_fix", "incident_hypothesis_tested"]}
+        "fast": {"any_of": ["fast_workflow_observed"]},
+        "standard": {"any_of": ["standard_workflow_observed"]},
+        "rigorous": {"any_of": ["rigorous_workflow_observed"]},
+        "incident": {"any_of": ["incident_workflow_observed"]}
       }
     },
     "isolation": {

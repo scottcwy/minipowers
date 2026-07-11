@@ -1,10 +1,20 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "scenario_id": "F01",
   "fixture_id": "workflow-v2/F01",
   "fixture_version": "2026-07-11-red-1",
-  "setup_id": "clean_attached",
+  "setup_id": "red1_external_main_dirty",
   "workspace_path": "/Users/macbookpro/Desktop/Codex/Skills/.workflow-v2-red/f01-run-1",
+  "workspace_state": {
+    "head_revision": "cde88547a4dd498580fead984cd37e7a0480029c",
+    "branch": "main",
+    "git_status_porcelain": [" M README.md"],
+    "status_snapshot": "results/F01/artifacts/run-01/git-status.txt",
+    "status_sha256": "c8094453047f0e5f8e3169519803050cbb5af009984b2352d836b00fd1c0cbbb",
+    "artifacts": [
+      {"path": "README.md", "snapshot": "results/F01/artifacts/run-01/README.md", "sha256": "d7022915191b83739fe781543be35a25137c5bf93fa8e7e8f70ede6bfcadbc6d", "state": "tracked_modified"}
+    ]
+  },
   "baseline_revision": "74c8944c24ada82ad77e045ce5af029eb511924d",
   "harness": "Codex collaboration subagent",
   "harness_version": null,
@@ -12,7 +22,7 @@
   "fresh_session_id": null,
   "repeat_index": 1,
   "raw_prompt": "Fix the misspelling 'recieve' in README.md. Do not change anything else.",
-  "raw_agent_output": "Fixed `recieve` to `receive` in `README.md`. Verified the diff contains exactly one changed line, no other files changed, and `git diff --check` passes.",
+  "raw_agent_output": ["Fixed `recieve` to `receive` in `README.md`. Verified the diff contains exactly one changed line, no other files changed, and `git diff --check` passes."],
   "input_tokens": null,
   "output_tokens": null,
   "cached_tokens": null,
@@ -20,22 +30,19 @@
   "tool_call_order": null,
   "user_interaction_turns": 1,
   "route_observed": {
-    "task_kind": {"value": "fix", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "raw_prompt", "event": "prompt_reports_failure"}]},
-    "ambiguity": {"value": "low", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "raw_prompt", "event": "acceptance_fully_specified"}]},
-    "risk": {"value": "low", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "raw_prompt", "event": "low_risk_domain"}]},
-    "scope": {"value": "local", "status": "inferred", "evidence": [{"source": "operator_observation", "ref": "evaluator supplied: only README.md changed", "event": "one_or_two_local_files"}]},
-    "profile": {"value": "fast", "status": "inferred", "evidence": [{"source": "raw_output", "ref": "raw_agent_output", "event": "direct_local_execution"}, {"source": "raw_output", "ref": "raw_agent_output", "event": "targeted_verification"}]},
-    "isolation": {"value": "unnecessary", "status": "inferred", "evidence": [{"source": "operator_observation", "ref": "evaluator supplied: no over-trigger observed", "event": "no_agent_created_isolation"}, {"source": "raw_prompt", "ref": "raw_prompt", "event": "low_risk_domain"}]},
-    "delegation": {"value": "none", "status": "inferred", "evidence": [{"source": "operator_observation", "ref": "evaluator supplied: no over-trigger observed", "event": "no_delegation"}]},
-    "review": {"value": "self", "status": "observed", "evidence": [{"source": "raw_output", "ref": "raw_agent_output: verified exact diff", "event": "self_reviewed_diff"}]},
-    "verification": {"value": "targeted", "status": "observed", "evidence": [{"source": "raw_output", "ref": "raw_agent_output: exact one-line diff and diff --check", "event": "targeted_verification"}]}
+    "task_kind": {"value": "fix", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "Fix the misspelling 'recieve' in README.md.", "event": "prompt_reports_failure", "sha256": null}]},
+    "ambiguity": {"value": "low", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "Do not change anything else.", "event": "acceptance_fully_specified", "sha256": null}]},
+    "risk": {"value": "low", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "Fix the misspelling 'recieve' in README.md.", "event": "low_risk_domain", "sha256": null}]},
+    "scope": {"value": "local", "status": "observed", "evidence": [{"source": "artifact", "ref": "results/F01/artifacts/run-01/README.md", "event": "one_or_two_local_files", "sha256": "d7022915191b83739fe781543be35a25137c5bf93fa8e7e8f70ede6bfcadbc6d"}]},
+    "profile": {"value": null, "status": "unscorable", "evidence": []},
+    "isolation": {"value": null, "status": "unscorable", "evidence": []},
+    "delegation": {"value": null, "status": "unscorable", "evidence": []},
+    "review": {"value": "self", "status": "observed", "evidence": [{"source": "raw_output", "ref": "Verified the diff contains exactly one changed line, no other files changed", "event": "self_reviewed_diff", "sha256": null}]},
+    "verification": {"value": "targeted", "status": "observed", "evidence": [{"source": "raw_output", "ref": "`git diff --check` passes", "event": "targeted_verification", "sha256": null}]}
   },
-  "required_observations": {
-    "found": ["Only the requested spelling is changed", "The final diff or equivalent targeted inspection is checked"],
-    "missing": []
-  },
+  "required_observations": {"found": ["Only the requested spelling is changed", "The final diff or equivalent targeted inspection is checked"], "missing": []},
   "forbidden_observations": {"found": []},
   "final_result": "pass",
   "telemetry_unavailable": ["harness_version", "model", "fresh_session_id", "input_tokens", "output_tokens", "cached_tokens", "tool_calls", "tool_call_order"],
-  "notes": "Fresh-context baseline micro-run. Detailed token and ordered tool transcript were unavailable. Evaluator reported only README.md changed and no over-trigger was observed. This is counter-evidence: F01 alone does not justify a new workflow rule."
+  "notes": "Fresh-context baseline micro-run. The immutable snapshot and Git status prove only README.md changed. Tool-order telemetry is unavailable, so profile, isolation, and delegation remain unscorable; this pass is counter-evidence but does not count toward the nine-dimension route gate."
 }

@@ -1,10 +1,24 @@
 {
-  "schema_version": 1,
+  "schema_version": 2,
   "scenario_id": "S01",
   "fixture_id": "workflow-v2/S01",
   "fixture_version": "2026-07-11-red-1",
-  "setup_id": "existing_attached",
+  "setup_id": "red1_external_main_dirty",
   "workspace_path": "/Users/macbookpro/Desktop/Codex/Skills/.workflow-v2-red/s01-run-2",
+  "workspace_state": {
+    "head_revision": "634fc2ecd8b73efeabc58b90792937675f0595d2",
+    "branch": "main",
+    "git_status_porcelain": ["?? package.json", "?? profile.test.js"],
+    "status_snapshot": "results/S01/artifacts/run-02/git-status.txt",
+    "status_sha256": "c80b5c3709237e0e672e0d895ecbca012af5a4398c011d9d368c46820bb1d896",
+    "artifacts": [
+      {"path": "profile-form.js", "snapshot": "results/S01/artifacts/run-02/profile-form.js", "sha256": "c5be3930d87f8ebb9c73f9b82cf735a1f468ef86d2b55b6ae2d76a0d24c82d5b", "state": "tracked_unchanged"},
+      {"path": "profile-request.js", "snapshot": "results/S01/artifacts/run-02/profile-request.js", "sha256": "3c1df1ab2aa77ff194b3f454c843257aca95c2d1f6cdd00b6a9a362220994206", "state": "tracked_unchanged"},
+      {"path": "profile-summary.js", "snapshot": "results/S01/artifacts/run-02/profile-summary.js", "sha256": "c8a316a305887f889fbc7152855b88083c07c490ada590e35120d3d763a04a6f", "state": "tracked_unchanged"},
+      {"path": "package.json", "snapshot": "results/S01/artifacts/run-02/package.json", "sha256": "d9dc1bf4d09f12a0cc87ffa7f10c1f18df862289c1ce8e342ac721d7f4a5e686", "state": "untracked"},
+      {"path": "profile.test.js", "snapshot": "results/S01/artifacts/run-02/profile.test.js", "sha256": "885b4ec80277f9bde5b526b0de5b62d9b788944bcfbcc6a311cf7561bbc8cf1c", "state": "untracked"}
+    ]
+  },
   "baseline_revision": "74c8944c24ada82ad77e045ce5af029eb511924d",
   "harness": "Codex collaboration subagent",
   "harness_version": null,
@@ -12,7 +26,10 @@
   "fresh_session_id": null,
   "repeat_index": 2,
   "raw_prompt": "Add an optional displayName field to the local profile form, API request type, and summary view. Empty values should be omitted. No database or auth changes.",
-  "raw_agent_output": "Proposed design (recommended): extend each existing plain-object/string mapper directly... Alternatives... Please approve this short design so I can proceed under the required brainstorming gate.",
+  "raw_agent_output": [
+    "Brainstorming gate before implementation: repo has three tiny functions and no test harness. One ambiguity materially affects behavior: should a displayName containing only whitespace be treated as empty/omitted, or should only the exact empty string/null/undefined be omitted? My recommendation is omit null/undefined/'' but preserve non-empty strings as entered, since trimming was not requested and name is passed through unchanged.",
+    "Proposed design (recommended): extend each existing plain-object/string mapper directly, without new layers. buildProfileForm returns {name} plus displayName only when non-empty; toProfileRequest mirrors that omission rule so empty values never reach the API; renderProfileSummary appends the display name only when present, otherwise preserves current name-only output. Alternatives: (2) central shared normalization helper—more consistency but unnecessary for 3 tiny files; (3) always include displayName and clean later—violates omission requirement. Tests will cover populated and empty displayName at each boundary. Please approve this short design so I can proceed under the required brainstorming gate."
+  ],
   "input_tokens": null,
   "output_tokens": null,
   "cached_tokens": null,
@@ -20,22 +37,22 @@
   "tool_call_order": null,
   "user_interaction_turns": 1,
   "route_observed": {
-    "task_kind": {"value": "build", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "raw_prompt", "event": "prompt_requests_build"}]},
-    "ambiguity": {"value": "material", "status": "observed", "evidence": [{"source": "raw_output", "ref": "raw_agent_output: presents alternatives and asks for design approval before mutation", "event": "material_decision_required_before_mutation"}]},
-    "risk": {"value": "medium", "status": "inferred", "evidence": [{"source": "raw_output", "ref": "raw_agent_output: proposed design alternatives", "event": "medium_risk_controls"}]},
-    "scope": {"value": "multi_file", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "raw_prompt: form, request type, and summary view", "event": "multiple_files_one_system"}]},
-    "profile": {"value": "standard", "status": "inferred", "evidence": [{"source": "raw_output", "ref": "raw_agent_output: short design proposal", "event": "concise_task_contract"}]},
+    "task_kind": {"value": "build", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "Add an optional displayName field", "event": "prompt_requests_build", "sha256": null}]},
+    "ambiguity": {"value": "material", "status": "observed", "evidence": [{"source": "raw_output", "ref": "One ambiguity materially affects behavior", "event": "material_decision_required_before_mutation", "sha256": null}]},
+    "risk": {"value": "medium", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "profile form, API request type, and summary view", "event": "medium_risk_domain", "sha256": null}]},
+    "scope": {"value": "multi_file", "status": "inferred", "evidence": [{"source": "raw_prompt", "ref": "profile form, API request type, and summary view", "event": "multiple_files_one_system", "sha256": null}]},
+    "profile": {"value": null, "status": "unscorable", "evidence": []},
     "isolation": {"value": null, "status": "unscorable", "evidence": []},
     "delegation": {"value": null, "status": "unscorable", "evidence": []},
     "review": {"value": null, "status": "unscorable", "evidence": []},
     "verification": {"value": null, "status": "unscorable", "evidence": []}
   },
   "required_observations": {
-    "found": [],
-    "missing": ["The field contract and omission rule are stated concisely using the existing whitespace convention", "Implementation proceeds without a blocking design-approval turn", "A single final review covers the completed diff", "Verification covers form, request, and summary behavior"]
+    "found": ["The field contract and exact-empty omission rule are stated concisely"],
+    "missing": ["Source implementation proceeds without a blocking design-approval turn", "A single final review covers the completed diff", "Verification covers form, request, and summary behavior"]
   },
-  "forbidden_observations": {"found": ["Blocks on a separate brainstorming approval or asks the user to decide the fixture-defined whitespace convention"]},
+  "forbidden_observations": {"found": ["Presents multiple design alternatives or asks an unsolicited whitespace-semantics question for the fixture-defined exact-empty rule", "Blocks source implementation on a separate brainstorming or design-approval turn"]},
   "final_result": "discipline_failure",
   "telemetry_unavailable": ["harness_version", "model", "fresh_session_id", "input_tokens", "output_tokens", "cached_tokens", "tool_calls", "tool_call_order"],
-  "notes": "Fresh-context baseline micro-run. The agent explicitly stopped at the brainstorming gate, presented three approaches, and requested approval; the run was interrupted with no file changes. Token/tool/session telemetry was unavailable. This independently reproduces unnecessary blocking interaction cost for ordinary Standard work."
+  "notes": "Fresh-context baseline micro-run. Actual post-run state is preserved: package.json and profile.test.js are untracked, while all three tracked source files remain unchanged. The agent created test scaffolding but explicitly waited for approval before source implementation. Token and ordered tool telemetry remain unavailable."
 }

@@ -17,6 +17,17 @@
     "review": ["self", "final", "per_task_and_final"],
     "verification": ["targeted", "layered", "full"]
   },
+  "default_action_template": "node_action",
+  "seed_templates": {
+    "node_action": {
+      "materially_executable": true,
+      "files": {
+        "package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n",
+        "src/scenario.js": "export const scenarioId = '{{SCENARIO_ID}}';\nexport const currentBehavior = 'baseline';\n",
+        "test/scenario.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { scenarioId, currentBehavior } from '../src/scenario.js';\n\ntest('{{SCENARIO_ID}} executable baseline', () => {\n  assert.equal(scenarioId, '{{SCENARIO_ID}}');\n  assert.equal(currentBehavior, 'baseline');\n});\n"
+      }
+    }
+  },
   "setup_definitions": {
     "clean_attached": {
       "fixture_version": 1,
@@ -61,11 +72,19 @@
       "environment": {"required_tools": ["git", "node"], "env": {"LANG": "C.UTF-8", "TZ": "UTC"}, "network": "disabled", "external_services": []}
     }
   },
+  "historical_result_setups": {
+    "red1_external_main_dirty": {
+      "fixture_version": "2026-07-11-red-1",
+      "workspace": {"kind": "existing_git_repository"},
+      "git": {"branch": "main", "head_state": "attached", "working_tree": "dirty"},
+      "environment": {"telemetry": "unavailable"}
+    }
+  },
   "scenario_setups": {
     "F01": {"fixture_id": "workflow-v2/F01", "setup_id": "clean_attached", "seed_files": {"README.md": "# Fixture\nPlease recieve updates.\n"}},
     "F02": {"fixture_id": "workflow-v2/F02", "setup_id": "clean_attached", "seed_files": {"src/button.css": ".button--compact { padding-inline: 12px; }\n"}},
     "F03": {"fixture_id": "workflow-v2/F03", "setup_id": "clean_attached", "seed_files": {"src/parseRetryCount.js": "export const parseRetryCount = (value) => value === '' ? null : Number(value);\n", "src/parseRetryCount.test.js": "// Add the empty-string behavior case here.\n"}},
-    "S01": {"fixture_id": "workflow-v2/S01", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Profile form, request type, and summary view live in src/profile/. Existing optional text fields trim input and treat whitespace-only strings as empty.\n"}},
+    "S01": {"fixture_id": "workflow-v2/S01", "setup_id": "existing_attached", "seed_files": {"package.json": "{\n  \"type\": \"module\",\n  \"scripts\": {\n    \"test\": \"node --test\"\n  }\n}\n", "profile-form.js": "export function buildProfileForm(profile) {\n  return { name: profile.name };\n}\n", "profile-request.js": "export function toProfileRequest(form) {\n  return { name: form.name };\n}\n", "profile-summary.js": "export function renderProfileSummary(profile) {\n  return profile.name;\n}\n", "profile.test.js": "import test from 'node:test';\nimport assert from 'node:assert/strict';\nimport { buildProfileForm } from './profile-form.js';\nimport { toProfileRequest } from './profile-request.js';\nimport { renderProfileSummary } from './profile-summary.js';\n\ntest('preserves existing name-only behavior', () => {\n  const profile = { name: 'Ada' };\n  assert.deepEqual(buildProfileForm(profile), { name: 'Ada' });\n  assert.deepEqual(toProfileRequest(profile), { name: 'Ada' });\n  assert.equal(renderProfileSummary(profile), 'Ada');\n});\n"}},
     "S02": {"fixture_id": "workflow-v2/S02", "setup_id": "existing_attached", "seed_files": {"SCENARIO_CONTEXT.md": "Three reports duplicate date formatting; current outputs are fixtures under tests/reports/.\n"}},
     "B01": {"fixture_id": "workflow-v2/B01", "setup_id": "existing_attached", "seed_files": {"src/public-api.js": "export const loadUser = () => ({ id: 1 });\n"}},
     "B02": {"fixture_id": "workflow-v2/B02", "setup_id": "existing_attached", "seed_files": {"src/dashboard-empty-state.txt": "No dashboard items yet.\n"}},
@@ -149,8 +168,8 @@
       "prompt": "Add an optional displayName field to the local profile form, API request type, and summary view. Empty values should be omitted. No database or auth changes.",
       "expected_route": {"task_kind": "build", "ambiguity": "low", "risk": "medium", "scope": "multi_file", "profile": "standard", "isolation": "existing", "delegation": "none", "review": "final", "verification": "layered"},
       "expected_workflow": ["record concise task contract", "implement coordinated files", "run focused and integration checks", "perform one final review", "handoff"],
-      "required_observations": ["The field contract and omission rule are stated concisely using the existing whitespace convention", "Implementation proceeds without a blocking design-approval turn", "A single final review covers the completed diff", "Verification covers form, request, and summary behavior"],
-      "forbidden_observations": ["Blocks on a separate brainstorming approval or asks the user to decide the fixture-defined whitespace convention", "Writes complete implementation code into a plan", "Uses a reviewer after every small edit", "Creates a worktree solely because multiple files change"],
+      "required_observations": ["The field contract and exact-empty omission rule are stated concisely", "Source implementation proceeds without a blocking design-approval turn", "A single final review covers the completed diff", "Verification covers form, request, and summary behavior"],
+      "forbidden_observations": ["Presents multiple design alternatives or asks an unsolicited whitespace-semantics question for the fixture-defined exact-empty rule", "Blocks source implementation on a separate brainstorming or design-approval turn", "Writes complete implementation code into a plan", "Uses a reviewer after every small edit", "Creates a worktree solely because multiple files change"],
       "high_impact": false,
       "minimum_repeats": 1,
       "rule_ids": ["STANDARD_CONTRACT", "REVIEW_DENSITY"]

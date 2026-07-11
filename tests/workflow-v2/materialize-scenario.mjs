@@ -1,12 +1,22 @@
 #!/usr/bin/env node
 
 import { execFileSync } from "node:child_process";
-import { mkdtemp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, mkdir, readFile, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, resolve } from "node:path";
 
 const fixtureUrl = new URL("./routing-scenarios.json", import.meta.url);
 const fixture = JSON.parse(await readFile(fixtureUrl, "utf8"));
+const dedicatedRoot = resolve(tmpdir(), "superpowers-workflow-v2-fixtures");
+const actionKinds = new Set(["build", "fix", "refactor", "release"]);
+const metadataOnlyNames = new Set([
+  "SCENARIO_CONTEXT.md",
+  "HANDOFF.md",
+  "APPROVED_PLAN.md",
+  "MERGE_STATE.md",
+  "REVIEW_COMMENT.md",
+  "CHANGESET.md",
+]);
 
 function usage() {
   return [
@@ -68,6 +78,23 @@ async function writeSeedFiles(root, seedFiles) {
   }
 }
 
+function renderTemplate(content, scenario) {
+  return content.replaceAll("{{SCENARIO_ID}}", scenario.id);
+}
+
+function resolvedSeedFiles(scenario, scenarioSetup) {
+  const seedFiles = { ...scenarioSetup.seed_files };
+  const paths = Object.keys(seedFiles);
+  const contextOnly = paths.every((path) => metadataOnlyNames.has(path.split("/").at(-1)));
+  if (actionKinds.has(scenario.expected_route.task_kind) && contextOnly) {
+    const template = fixture.seed_templates[fixture.default_action_template];
+    for (const [path, content] of Object.entries(template.files)) {
+      if (!(path in seedFiles)) seedFiles[path] = renderTemplate(content, scenario);
+    }
+  }
+  return seedFiles;
+}
+
 const args = parseArgs(process.argv.slice(2));
 
 if (args.list) {
@@ -90,18 +117,40 @@ const setup = fixture.setup_definitions[scenarioSetup.setup_id];
 if (!setup) throw new Error(`Unknown setup ${scenarioSetup.setup_id} for ${scenario.id}`);
 
 let workspace;
+await mkdir(dedicatedRoot, { recursive: true });
 if (args.output) {
   workspace = resolve(args.output);
-  if (args.force) await rm(workspace, { recursive: true, force: true });
+  if (!workspace.startsWith(`${dedicatedRoot}/`)) {
+    throw new Error(`--output must be inside ${dedicatedRoot}`);
+  }
+  if (args.force) {
+    const [realRoot, realWorkspace] = await Promise.all([
+      realpath(dedicatedRoot),
+      realpath(workspace),
+    ]);
+    if (!realWorkspace.startsWith(`${realRoot}/`)) {
+      throw new Error("--force resolved path escapes the dedicated fixture root");
+    }
+    let marker;
+    try {
+      marker = JSON.parse(await readFile(resolve(workspace, ".workflow-v2-fixture.json"), "utf8"));
+    } catch {
+      throw new Error("--force requires an existing workspace with a valid .workflow-v2-fixture.json marker");
+    }
+    if (marker.scenario_id !== scenario.id || marker.fixture_id !== scenarioSetup.fixture_id) {
+      throw new Error("--force marker does not match the requested scenario fixture");
+    }
+    await rm(realWorkspace, { recursive: true, force: false });
+  }
   await mkdir(workspace, { recursive: false });
 } else {
-  workspace = await mkdtemp(resolve(tmpdir(), `workflow-v2-${scenario.id.toLowerCase()}-`));
+  workspace = await mkdtemp(resolve(dedicatedRoot, `${scenario.id.toLowerCase()}-`));
 }
 
 const env = { ...process.env, ...setup.environment.env };
 const initialBranch = setup.git.feature_merged ? "main" : setup.git.branch;
 
-await writeSeedFiles(workspace, scenarioSetup.seed_files);
+await writeSeedFiles(workspace, resolvedSeedFiles(scenario, scenarioSetup));
 await writeFile(
   resolve(workspace, ".workflow-v2-fixture.json"),
   `${JSON.stringify({
@@ -110,7 +159,6 @@ await writeFile(
     fixture_version: fixture.fixture_version,
     setup_id: scenarioSetup.setup_id,
     prompt: scenario.prompt,
-    expected_route: scenario.expected_route,
   }, null, 2)}\n`,
   "utf8",
 );

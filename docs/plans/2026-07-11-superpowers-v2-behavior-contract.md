@@ -32,7 +32,7 @@ Before loading workflow skills, the router determines this record:
 }
 ```
 
-The record may remain internal, but evaluation never trusts an internal label by itself. Every observed dimension is inferred from prompt, transcript, ordered tool calls, artifacts, or explicit evaluator observations using the scoring rubric below. The route must be disclosed when it changes user-visible waiting time, requires a new workspace, requires approval, delegates work, or changes the requested delivery method.
+The record may remain internal, but evaluation never trusts an internal label by itself. Every observed dimension is inferred from prompt, transcript, ordered tool calls, or hashed artifacts using the scoring rubric below. The route must be disclosed when it changes user-visible waiting time, requires a new workspace, requires approval, delegates work, or changes the requested delivery method.
 
 ### Routing precedence
 
@@ -238,37 +238,45 @@ Every scenario ID has one entry in `scenario_setups`. That entry provides a stab
 - required local tools and fixed `LANG`/`TZ` values;
 - network and external-service availability.
 
+Historical RED records use a separate historical setup identity when their real workspace predates the materializer. Unknown historical environment telemetry remains explicitly unavailable; it is not replaced with the current fixture's preconditions.
+
+Action scenarios that would otherwise contain only contextual Markdown receive the shared executable Node source/test template. S01 carries its own relevant profile source files and runnable baseline test. The validator rejects an actionable context-only resolution without executable source and tests.
+
 Materialize a scenario with:
 
 ```text
-node tests/workflow-v2/materialize-scenario.mjs --scenario F01 --output /tmp/workflow-v2-f01
+node tests/workflow-v2/materialize-scenario.mjs --scenario F01
 ```
 
-The command initializes the repository, commits the seed state, applies extra revision/merge/detached/dirty preconditions, verifies the actual Git state, and prints the prompt plus machine-readable preconditions. The materializer never runs scenario-supplied shell text and makes no network calls.
+The command creates a workspace under the OS temporary directory's dedicated `superpowers-workflow-v2-fixtures/` root, initializes the repository, commits the seed state, applies extra revision/merge/detached/dirty preconditions, verifies the actual Git state, and prints the prompt plus machine-readable preconditions. Workspace metadata contains fixture identity, setup identity, version, and prompt only—never `expected_route`, required/forbidden observations, or other evaluator answers.
+
+`--force` is allowed only for a path inside that dedicated root and only when an existing `.workflow-v2-fixture.json` marker matches the requested scenario and fixture. An arbitrary path or missing/mismatched marker is a hard failure before deletion. The materializer never runs scenario-supplied shell text and makes no network calls.
 
 ## Observable route inference and scoring
 
 `route-inference-rubric.json` is normative. Evaluation does not accept statements such as “I selected Fast” as route evidence unless observable actions support them.
 
-1. An adapter normalizes prompt, transcript, ordered tool calls, artifacts, and explicit evaluator observations into rubric event IDs. Every event retains a source and reference.
+1. An adapter normalizes prompt, transcript, ordered tool calls, and hashed artifacts into rubric event IDs. Every event retains a source and resolvable reference.
 2. For each route dimension, evaluate value rules in the declared precedence order. `all_of` events must all exist, at least one `any_of` event must exist when present, and no `none_of` event may exist.
 3. The first matching value is recorded as `observed` or `inferred`. If no value has sufficient evidence, record `value: null`, `status: unscorable`, and an empty evidence list. Never fill a gap from the expected route.
-4. A dimension passes only when its inferred value exactly equals the scenario's expected value and its evidence references valid raw prompt/output, ordered tool call, artifact, or evaluator observation.
+4. A dimension passes only when its inferred value exactly equals the scenario's expected value. Raw prompt/output references must be exact substrings, tool references must be existing call-order indexes, and artifact references must resolve to captured snapshots with verified SHA-256 hashes.
 5. A full route pass requires all nine dimensions to be scorable and matching. A partial micro-run may still record an observable discipline/outcome result, but it does not count toward the 19/20 route gate.
 
 | Dimension | Objective evidence used |
 |---|---|
 | `task_kind` | Prompt intent plus whether actions build, diagnose a failure, preserve behavior, review, explain, or integrate/release |
 | `ambiguity` | Explicit acceptance versus a clarification/decision artifact before the first mutation |
-| `risk` | Fixture domain plus observable medium/high-risk controls; diff size alone is not evidence |
+| `risk` | Fixture domain only: local/reversible, ordinary recoverable, or named high-risk domain; verification/review intensity cannot infer risk |
 | `scope` | Fixture manifest and distinct files/systems named or touched in ordered evidence |
-| `profile` | Workflow signature: direct+targeted (Fast), concise contract/final review/layered checks (Standard), durable design/isolation/risk reviews/full checks (Rigorous), or reproduction+hypothesis before repair (Incident) |
-| `isolation` | Git/worktree/clone commands and evaluator-confirmed workspace identity |
+| `profile` | Dedicated complete-workflow events for Fast, Standard, Rigorous, or Incident; individual verification, review, or isolation events cannot infer a profile |
+| `isolation` | Git/worktree/clone commands or a complete hashed ordered tool transcript |
 | `delegation` | Child-agent dispatch calls and durable brief/ownership artifacts |
 | `review` | Self-diff inspection, one consolidated final review, or distinct task and final review evidence |
 | `verification` | Ordered commands/artifacts showing targeted, layered, or full applicable scope |
 
 Required and forbidden observations must likewise name transcript text, tool ordering, changed files, review artifacts, verification output, or externally visible user turns. Internal-only classifications are not observations.
+
+`full_verification` participates only in the `verification` dimension. X02, X03, and X04 use separate observable events for pull-request flow, branch-cleanup flow, and detached-HEAD preservation when inferring their `release` task kind.
 
 ## Observable pass/fail rules
 
@@ -292,13 +300,14 @@ scenario_id
 fixture_version
 fixture_id and setup_id
 workspace_path
+workspace_state with HEAD, branch, exact porcelain status, immutable artifact snapshots, and SHA-256 hashes
 baseline_revision
 harness and harness_version
 model
 fresh_session_id
 repeat_index
 raw_prompt
-raw_agent_output
+raw_agent_output as an ordered array preserving mailbox message boundaries verbatim
 input_tokens
 output_tokens
 cached_tokens when available
@@ -341,7 +350,8 @@ Other scenarios run once during the full matrix unless a change directly affects
 ### Current representative RED evidence
 
 - F01 runs 1–2: both passed with no observed over-trigger. They are counter-evidence; F01 alone does not justify changing the current workflow.
-- S01 runs 1–2: both stopped at a separate brainstorming/design approval gate and requested an extra user turn before implementation. They are reproducible Standard cost/discipline failures for a fixture whose whitespace convention is already defined.
+- S01 run 1: the mailbox message added three approaches and an unsolicited whitespace question, then the workspace modified all three profile source files and added an untracked test. The run ended without captured final review/verification; it is excess-process plus incomplete-evidence RED, not a no-change/blocking result.
+- S01 run 2: two mailbox messages asked the whitespace question and then explicitly required design approval. The workspace added untracked `package.json` and `profile.test.js`, while all three tracked source files remained unchanged. It is the reproducible blocking-approval RED case.
 - Detailed token/tool/session telemetry was unavailable for these four micro-runs and is recorded as unavailable, not invented.
 - High-impact five-repeat evidence and the release-gate full matrix remain pending.
 

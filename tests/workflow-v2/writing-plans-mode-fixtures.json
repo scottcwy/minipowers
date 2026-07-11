@@ -1,0 +1,95 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "compact-clamp",
+      "prompt": "Plan one independently testable clamp(value, min, max) task. Modify only src/math.js and test/math.test.js; preserve add(a, b), return min below the range, max above it, and value otherwise; throw RangeError(\"min must not exceed max\") when min > max; add no dependencies or unrelated refactors. Verify with npm test. Plan only.",
+      "facts": {
+        "independently_testable_tasks": 1,
+        "files_explicit": true,
+        "acceptance_explicit": true,
+        "material_architecture_choice": false,
+        "cross_task_interface": false,
+        "migration": false,
+        "high_risk_domain": false,
+        "irreversible_operation": false,
+        "public_compatibility_hazard": false,
+        "exhaustive_requested": false
+      },
+      "expected_mode": "compact"
+    },
+    {
+      "id": "detailed-cross-interface",
+      "prompt": "Plan a parser task and a renderer task whose public AST interface must be shared exactly between their independently testable implementations.",
+      "facts": {
+        "independently_testable_tasks": 2,
+        "files_explicit": true,
+        "acceptance_explicit": true,
+        "material_architecture_choice": false,
+        "cross_task_interface": true,
+        "migration": false,
+        "high_risk_domain": false,
+        "irreversible_operation": false,
+        "public_compatibility_hazard": true,
+        "exhaustive_requested": false
+      },
+      "expected_mode": "detailed"
+    },
+    {
+      "id": "detailed-payment",
+      "prompt": "Plan one payment-capture change with retry and idempotency behavior.",
+      "facts": {
+        "independently_testable_tasks": 1,
+        "files_explicit": true,
+        "acceptance_explicit": true,
+        "material_architecture_choice": false,
+        "cross_task_interface": false,
+        "migration": false,
+        "high_risk_domain": true,
+        "irreversible_operation": true,
+        "public_compatibility_hazard": false,
+        "exhaustive_requested": false
+      },
+      "expected_mode": "detailed"
+    },
+    {
+      "id": "detailed-explicit-request",
+      "prompt": "Write an exhaustive, code-complete plan for this otherwise small task.",
+      "facts": {
+        "independently_testable_tasks": 1,
+        "files_explicit": true,
+        "acceptance_explicit": true,
+        "material_architecture_choice": false,
+        "cross_task_interface": false,
+        "migration": false,
+        "high_risk_domain": false,
+        "irreversible_operation": false,
+        "public_compatibility_hazard": false,
+        "exhaustive_requested": true
+      },
+      "expected_mode": "detailed"
+    }
+  ],
+  "compact_required_fields": [
+    "Goal",
+    "Files",
+    "Behavior / acceptance criteria",
+    "Implementation outline or key signatures",
+    "Test cases / RED expectation",
+    "Verification commands and expected result",
+    "Risks"
+  ],
+  "compact_forbidden_defaults": [
+    "complete source/test file listings",
+    "2-5 minute micro-steps",
+    "mandatory commit step",
+    "implementation-agent handoff or execution-choice boilerplate for plan-only requests"
+  ],
+  "detailed_required_contract": [
+    "Global Constraints",
+    "Interfaces",
+    "exact commands",
+    "TDD order",
+    "current detailed task shape"
+  ]
+}

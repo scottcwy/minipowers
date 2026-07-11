@@ -1,13 +1,13 @@
 ---
 name: writing-plans
-description: Use when you have a spec or requirements for a multi-step task, before touching code
+description: Use when you have a spec or requirements for a single implementation task or multi-task project, before touching code
 ---
 
 # Writing Plans
 
 ## Overview
 
-Write comprehensive implementation plans assuming the engineer has zero context for our codebase and questionable taste. Document everything they need to know: which files to touch for each task, code, testing, docs they might need to check, how to test it. Give them the whole plan as bite-sized tasks. DRY. YAGNI. TDD. Frequent commits.
+Choose the plan shape first. Detailed plans assume the engineer has zero context for our codebase and questionable taste; compact plans carry the complete implementation contract for one bounded task without duplicating the implementation. DRY. YAGNI. TDD.
 
 Assume they are a skilled developer, but know almost nothing about our toolset or problem domain. Assume they don't know good test design very well.
 
@@ -17,6 +17,56 @@ Assume they are a skilled developer, but know almost nothing about our toolset o
 
 **Save plans to:** `docs/superpowers/plans/YYYY-MM-DD-<feature-name>.md`
 - (User preferences for plan location override this default)
+
+## Plan Shape Selection
+
+Choose one path before decomposing the work.
+
+### Compact Single-Task Plan
+
+Use Compact only when all are true:
+
+- The deliverable is one independently testable implementation task.
+- The files and acceptance behavior are explicit.
+- There is no material architecture choice, cross-task interface, migration,
+  security, payment, concurrency, irreversible operation, or public
+  compatibility hazard.
+- The user did not request a code-complete or exhaustive plan.
+
+Write these fields and no others by default:
+
+```markdown
+# [Feature Name] Compact Implementation Plan
+
+**Goal:** [one independently testable outcome]
+
+**Files:** [exact create/modify/test paths]
+
+**Behavior / acceptance criteria:** [observable rules and edge cases]
+
+**Implementation outline or key signatures:** [approach and signatures, not
+complete file replacements]
+
+**Test cases / RED expectation:** [focused cases and why the first run fails]
+
+**Verification commands and expected result:** [exact commands and result]
+
+**Risks:** [specific risks or `None identified`]
+```
+
+Compact plans do not include complete source/test file listings, 2-5 minute
+micro-steps, a mandatory commit step, or implementation-agent handoff or
+execution-choice boilerplate for plan-only requests.
+
+### Detailed Plan
+
+Use Detailed by default for multiple tasks, cross-task interfaces, material
+ambiguity, high-risk work, or an explicit exhaustive or code-complete request.
+Preserve Global Constraints, Interfaces, exact commands, TDD order, and the
+current detailed task shape below.
+
+All remaining decomposition, complete-code, micro-step, commit, and handoff
+guidance applies to Detailed plans unless a section explicitly says otherwise.
 
 ## Scope Check
 
@@ -53,7 +103,7 @@ independently testable deliverable.
 
 ## Plan Document Header
 
-**Every plan MUST start with this header:**
+**Every Detailed plan MUST start with this header:**
 
 ```markdown
 # [Feature Name] Implementation Plan
@@ -155,7 +205,7 @@ If you find issues, fix them inline. No need to re-review — just fix and move 
 
 ## Execution Handoff
 
-After saving the plan, offer execution choice:
+After saving a Detailed plan, offer execution choice:
 
 **"Plan complete and saved to `docs/superpowers/plans/<filename>.md`. Two execution options:**
 
